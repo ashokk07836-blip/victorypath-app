@@ -1102,7 +1102,39 @@ renderAll();
     }, 500);
   })();
   </script>
-  
+  <script type="module">
+  import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+  // Purana Firebase app instance use karega jo upar bana hai
+  const db = getFirestore();
+  const liveDoc = doc(db, "victorypath_live", "main_data");
+
+  // 1. Jab tu apne phone se kuch save karega -> Firebase par bhejega
+  const originalSetItem = localStorage.setItem;
+  localStorage.setItem = function(key, value) {
+    originalSetItem.apply(this, arguments);
+    if (key.startsWith("vp_pro")) {
+      setDoc(liveDoc, { [key]: value }, { merge: true }).catch(err => console.error(err));
+    }
+  };
+
+  // 2. Jab bhi Firebase par data badlega -> Doosre phone par turant dikhayega
+  onSnapshot(liveDoc, (snap) => {
+    if (snap.exists()) {
+      const data = snap.data();
+      let updated = false;
+      for (const key in data) {
+        if (localStorage.getItem(key) !== data[key]) {
+          originalSetItem.call(localStorage, key, data[key]);
+          updated = true;
+        }
+      }
+      if (updated && typeof renderAll === "function") {
+        renderAll();
+      }
+    }
+  });
+  </script>
 </body>
 </html>
 

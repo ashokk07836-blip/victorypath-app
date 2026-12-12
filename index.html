@@ -1070,71 +1070,40 @@ function closeModal(id) { document.getElementById(id).classList.remove("open"); 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 renderAll();
 </script>
-  <script>
-  (function() {
-    // 1. Tumhare app ki storage key dhoondhna
-    const storageKey = Object.keys(localStorage).find(k => k.startsWith('vp_pro_d')) || 'vp_pro_data';
-
-    // 2. Jaise hi Admin Panel se kuch save ho, turant Firebase Cloud par bhejna
-    const originalSetItem = localStorage.setItem.bind(localStorage);
-    localStorage.setItem = function(key, value) {
-      originalSetItem(key, value);
-      if (key.startsWith('vp_pro_d') && window.vpCloud) {
-        window.vpCloud.save(value);
-      }
-    };
-
-    // 3. Jaise hi Cloud par naya update aaye, har user ke phone par turant dikhana
-    const startSync = setInterval(() => {
-      if (window.vpCloud) {
-        clearInterval(startSync);
-        window.vpCloud.listen((cloudData) => {
-          if (localStorage.getItem(storageKey) !== cloudData) {
-            originalSetItem(storageKey, cloudData);
-            if (typeof renderAll === 'function') {
-              renderAll();
-            } else {
-              location.reload();
-            }
-          }
-        });
-      }
-    }, 500);
-  })();
-  </script>
-  <script type="module">
-  import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-
-  // Purana Firebase app instance use karega jo upar bana hai
-  const db = getFirestore();
-  const liveDoc = doc(db, "victorypath_live", "main_data");
-
-  // 1. Jab tu apne phone se kuch save karega -> Firebase par bhejega
-  const originalSetItem = localStorage.setItem;
+<script>
+(function() {
+  // 1. Tere phone se koi bhi material/paper save hote hi Firebase Cloud par bhejna
+  const originalSetItem = localStorage.setItem.bind(localStorage);
   localStorage.setItem = function(key, value) {
-    originalSetItem.apply(this, arguments);
-    if (key.startsWith("vp_pro")) {
-      setDoc(liveDoc, { [key]: value }, { merge: true }).catch(err => console.error(err));
+    originalSetItem(key, value);
+    if (key.startsWith('vp_pro') && window.vpCloud) {
+      window.vpCloud.save({ key: key, value: value });
     }
   };
 
-  // 2. Jab bhi Firebase par data badlega -> Doosre phone par turant dikhayega
-  onSnapshot(liveDoc, (snap) => {
-    if (snap.exists()) {
-      const data = snap.data();
-      let updated = false;
-      for (const key in data) {
-        if (localStorage.getItem(key) !== data[key]) {
-          originalSetItem.call(localStorage, key, data[key]);
-          updated = true;
+  // 2. Real-Time Listener: Jaise hi cloud par data aaye, har user ke phone par turant dikhana
+  const startSync = setInterval(() => {
+    if (window.vpCloud) {
+      clearInterval(startSync);
+      window.vpCloud.listen((cloudData) => {
+        if (!cloudData) return;
+        const targetKey = cloudData.key || Object.keys(localStorage).find(k => k.startsWith('vp_pro')) || 'vp_pro_d';
+        const targetVal = cloudData.value !== undefined ? cloudData.value : (typeof cloudData === 'string' ? cloudData : JSON.stringify(cloudData));
+
+        if (localStorage.getItem(targetKey) !== targetVal) {
+          originalSetItem(targetKey, targetVal);
+          if (typeof renderAll === 'function') {
+            renderAll();
+          } else {
+            location.reload();
+          }
         }
-      }
-      if (updated && typeof renderAll === "function") {
-        renderAll();
-      }
+      });
     }
-  });
-  </script>
+  }, 300);
+})();
+</script>
+
 </body>
 </html>
 

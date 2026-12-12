@@ -7,6 +7,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>VictoryPath - Founder: Ashok Kumar</title>
 <link rel="manifest" href="manifest.json">
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD61qZ5x28IUfxmPcpCAaVhT8JsPY65Io0",
+    authDomain: "victorypath-6684e.firebaseapp.com",
+    projectId: "victorypath-6684e",
+    storageBucket: "victorypath-6684e.firebasestorage.app",
+    messagingSenderId: "167955747189",
+    appId: "1:167955747189:web:ebbb3a19562c48cac6433c"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const dataRef = doc(db, "victorypath_live", "main_data");
+
+  window.vpCloud = {
+    save: async (payload) => {
+      try {
+        await setDoc(dataRef, { content: JSON.stringify(payload), updatedAt: Date.now() });
+      } catch (e) {
+        console.error("Cloud Save Error:", e);
+      }
+    },
+    listen: (onUpdate) => {
+      onSnapshot(dataRef, (snap) => {
+        if (snap.exists() && snap.data().content) {
+          onUpdate(JSON.parse(snap.data().content));
+        }
+      });
+    }
+  };
+  </script>
   
 <meta name="theme-color" content="#0f2c7a">
 <style>
@@ -1034,6 +1068,39 @@ function closeModal(id) { document.getElementById(id).classList.remove("open"); 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 renderAll();
 </script>
+  <script>
+  (function() {
+    // 1. Tumhare app ki storage key dhoondhna
+    const storageKey = Object.keys(localStorage).find(k => k.startsWith('vp_pro_d')) || 'vp_pro_data';
+
+    // 2. Jaise hi Admin Panel se kuch save ho, turant Firebase Cloud par bhejna
+    const originalSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = function(key, value) {
+      originalSetItem(key, value);
+      if (key.startsWith('vp_pro_d') && window.vpCloud) {
+        window.vpCloud.save(value);
+      }
+    };
+
+    // 3. Jaise hi Cloud par naya update aaye, har user ke phone par turant dikhana
+    const startSync = setInterval(() => {
+      if (window.vpCloud) {
+        clearInterval(startSync);
+        window.vpCloud.listen((cloudData) => {
+          if (localStorage.getItem(storageKey) !== cloudData) {
+            originalSetItem(storageKey, cloudData);
+            if (typeof renderAll === 'function') {
+              renderAll();
+            } else {
+              location.reload();
+            }
+          }
+        });
+      }
+    }, 500);
+  })();
+  </script>
+  
 </body>
 </html>
 

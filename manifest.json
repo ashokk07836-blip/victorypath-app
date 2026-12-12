@@ -1,0 +1,15 @@
+{
+  "name": "VictoryPath - Ashok Kumar",
+  "short_name": "VictoryPath",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f2c7a",
+  "theme_color": "#0f2c7a",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

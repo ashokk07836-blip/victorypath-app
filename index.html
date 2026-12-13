@@ -651,7 +651,38 @@ const DEFAULT_DB = {
 };
 
 let db = JSON.parse(localStorage.getItem("vp_pro_db")) || DEFAULT_DB;
-function saveDB() { localStorage.setItem("vp_pro_db", JSON.stringify(db)); renderAll(); }
+let currentOpenCat = null;
+
+function saveDB() {
+  localStorage.setItem("vp_pro_db", JSON.stringify(db));
+  if (window.vpCloud) {
+    window.vpCloud.save({ settings: db.settings, exams: db.exams, items: db.items });
+  }
+  renderAll();
+}
+
+const syncTimer = setInterval(() => {
+  if (window.vpCloud) {
+    clearInterval(syncTimer);
+    window.vpCloud.listen((cloudData) => {
+      if (!cloudData) return;
+      const parsed = cloudData.value ? JSON.parse(cloudData.value) : cloudData;
+      if (parsed.items) db.items = parsed.items;
+      if (parsed.exams) db.exams = parsed.exams;
+      if (parsed.settings) db.settings = { ...db.settings, ...parsed.settings };
+
+      localStorage.setItem("vp_pro_db", JSON.stringify(db));
+      renderAll();
+      if (document.getElementById("categoryView").style.display === "block" && currentOpenCat) {
+        openCategory(currentOpenCat);
+      }
+      if (document.getElementById("paidView").style.display === "block") {
+        renderPaidTabs();
+      }
+    });
+  }
+}, 200);
+
 
 let selectedExamId = db.exams[0]?.id || "anm";
 let pendingUnlockItem = null;
@@ -742,6 +773,8 @@ function renderAll() {
 }
 
 function goHome() {
+    currentOpenCat = cat;
+
   isProtectedScreen = false;
   clearInterval(timerInt);
   document.getElementById("homeView").style.display = "block";
@@ -1067,41 +1100,8 @@ function showPolicy(title) {
 
 function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+//if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 renderAll();
-</script>
-<script>
-(function() {
-  // 1. Tere phone se koi bhi material/paper save hote hi Firebase Cloud par bhejna
-  const originalSetItem = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = function(key, value) {
-    originalSetItem(key, value);
-    if (key.startsWith('vp_pro') && window.vpCloud) {
-      window.vpCloud.save({ key: key, value: value });
-    }
-  };
-
-  // 2. Real-Time Listener: Jaise hi cloud par data aaye, har user ke phone par turant dikhana
-  const startSync = setInterval(() => {
-    if (window.vpCloud) {
-      clearInterval(startSync);
-      window.vpCloud.listen((cloudData) => {
-        if (!cloudData) return;
-        const targetKey = cloudData.key || Object.keys(localStorage).find(k => k.startsWith('vp_pro')) || 'vp_pro_d';
-        const targetVal = cloudData.value !== undefined ? cloudData.value : (typeof cloudData === 'string' ? cloudData : JSON.stringify(cloudData));
-
-        if (localStorage.getItem(targetKey) !== targetVal) {
-          originalSetItem(targetKey, targetVal);
-          if (typeof renderAll === 'function') {
-            renderAll();
-          } else {
-            location.reload();
-          }
-        }
-      });
-    }
-  }, 300);
-})();
 </script>
 
 </body>

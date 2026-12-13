@@ -1211,12 +1211,14 @@ function renderQuestion() {
         ${String.fromCharCode(65+idx)}. ${opt}
       </div>
     `).join("")}
-    <div style="display:flex;justify-content:space-between;margin-top:14px;">
-      <button class="btn-3d" onclick="if(qIndex>0){qIndex--;renderQuestion();}" style="padding:9px 16px;background:#e2e8f0;color:#0f172a;">← Prev</button>
-      ${qIndex < activeQuiz.questions.length - 1
-        ? `<button class="btn-3d" onclick="qIndex++;renderQuestion();" style="padding:9px 18px;background:#0f2c7a;color:#fff;">Next →</button>`
-        : `<button class="btn-3d" onclick="submitQuiz()" style="padding:9px 18px;background:#16a34a;color:#fff;">Submit Test ✓</button>`}
-    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;">
+  <button class="btn-3d" onclick="if(qIndex>0){qIndex--;renderQuestion();}" style="padding:9px 14px;background:#e2e8f0;color:#1e293b;">← Prev</button>
+  <button class="btn-3d" onclick="if(confirm('Kya aap test submit karna chahte hain?')) submitQuiz();" style="padding:9px 14px;background:#16a34a;color:#fff;font-weight:700;">Submit</button>
+  ${qIndex < activeQuiz.questions.length - 1 
+    ? `<button class="btn-3d" onclick="qIndex++;renderQuestion();" style="padding:9px 14px;background:#0f2c7a;color:#fff;">Next →</button>` 
+    : `<span style="width:65px;"></span>`}
+</div>
+
   `;
 }
 

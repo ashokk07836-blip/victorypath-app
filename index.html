@@ -1222,7 +1222,7 @@ function renderQuestion() {
 
 function selectOpt(idx) { userAns[qIndex] = idx; renderQuestion(); }
 
-function submitQuiz() {
+
   function generateAnalysis(questions, userAnswers) {
   let secStats = {};
   let reviewHTML = '<div style="margin-top:18px; text-align:left;">';
@@ -1282,18 +1282,7 @@ function submitQuiz() {
     ${analysisHTML}
   `;
 }
-  clearInterval(timerInt);
-  let score = 0;
-  activeQuiz.questions.forEach((q, i) => { if (userAns[i] === q.ans) score++; });
-  document.getElementById("questionBox").innerHTML = `
-    <div style="text-align:center;padding:12px 0;">
-      <div style="font-size:42px;">🏆</div>
-      <h3 style="color:#0f2c7a;margin:6px 0;">Test Completed!</h3>
-      <div style="font-size:24px;font-weight:800;color:#16a34a;margin:8px 0;">Score: ${score} / ${activeQuiz.questions.length}</div>
-      <button class="btn-3d" onclick="goHome()" style="padding:10px 22px;background:#0f2c7a;color:#fde047;margin-top:10px;">Back to Home</button>
-    </div>
-  `;
-}
+  
 
 // SUPER ADMIN FUNCTIONS
 function loginAdmin() {

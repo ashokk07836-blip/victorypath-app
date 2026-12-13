@@ -1223,6 +1223,65 @@ function renderQuestion() {
 function selectOpt(idx) { userAns[qIndex] = idx; renderQuestion(); }
 
 function submitQuiz() {
+  function generateAnalysis(questions, userAnswers) {
+  let secStats = {};
+  let reviewHTML = '<div style="margin-top:18px; text-align:left;">';
+
+  questions.forEach((item, i) => {
+    const secMatch = item.q.match(/\[(.*?)\]/);
+    const sec = secMatch ? secMatch[1] : 'General';
+    if (!secStats[sec]) secStats[sec] = { total: 0, right: 0, wrong: 0 };
+    secStats[sec].total++;
+
+    const uAns = userAnswers[i];
+    const isAttempted = uAns !== undefined && uAns !== null && uAns !== -1;
+    const isCorrect = isAttempted && Number(uAns) === Number(item.ans);
+
+    if (isCorrect) secStats[sec].right++;
+    else if (isAttempted) secStats[sec].wrong++;
+
+    const border = !isAttempted ? '#94a3b8' : (isCorrect ? '#16a34a' : '#dc2626');
+    const status = !isAttempted ? 'Skipped' : (isCorrect ? 'Right' : 'Wrong');
+
+    reviewHTML += `
+      <div style="border-left:4px solid ${border}; background:#fff; color:#1e293b; padding:10px; margin-bottom:10px; border-radius:8px; box-shadow:0 1px 4px rgba(0,0,0,0.08);">
+        <div style="font-weight:700; font-size:13.5px; margin-bottom:6px; line-height:1.4;">${item.q} <span style="float:right; color:${border}; font-size:11.5px; font-weight:800;">(${status})</span></div>
+        <div style="font-size:12.5px; color:#334155;">Aapka Jawab: <b>${isAttempted ? item.opts[uAns] : 'Nahi diya'}</b></div>
+        <div style="font-size:12.5px; color:#16a34a;">Sahi Jawab: <b>${item.opts[item.ans]}</b></div>
+      </div>`;
+  });
+
+  let secHTML = '<div style="margin-top:16px; background:#f8fafc; color:#1e293b; padding:12px; border-radius:12px; border:1px solid #e2e8f0; text-align:left;"><h4 style="margin:0 0 8px 0; color:#0f2c7a; font-size:14px;">📊 Section-wise Performance</h4>';
+  for (let s in secStats) {
+    secHTML += `<div style="font-size:12.5px; margin-bottom:4px;"><b>${s}:</b> Right ${secStats[s].right} / ${secStats[s].total} (Wrong: ${secStats[s].wrong})</div>`;
+  }
+  secHTML += '</div>';
+
+  return secHTML + reviewHTML + '</div>';
+}
+
+function submitQuiz() {
+  clearInterval(timerInt);
+  let score = 0, wrong = 0, skipped = 0;
+  activeQuiz.questions.forEach((q, i) => {
+    if (userAns[i] === null || userAns[i] === undefined) skipped++;
+    else if (Number(userAns[i]) === Number(q.ans)) score++;
+    else wrong++;
+  });
+  const analysisHTML = generateAnalysis(activeQuiz.questions, userAns);
+  document.getElementById("questionBox").innerHTML = `
+    <div style="text-align:center;padding:12px 0;">
+      <div style="font-size:42px;">🏆</div>
+      <h3 style="color:#0f2c7a;margin:6px 0;">Test Completed!</h3>
+      <div style="font-size:24px;font-weight:800;color:#16a34a;margin:8px 0;">Score: ${score} / ${activeQuiz.questions.length}</div>
+      <div style="font-size:12.5px;font-weight:700;color:#475569;margin-bottom:10px;">
+        ✅ Right: ${score} &nbsp;|&nbsp; ❌ Wrong: ${wrong} &nbsp;|&nbsp; ⏭️ Skipped: ${skipped}
+      </div>
+      <button class="btn-3d" onclick="goHome()" style="padding:10px 22px;background:#0f2c7a;color:#fde047;margin-top:4px;">Back to Home</button>
+    </div>
+    ${analysisHTML}
+  `;
+}
   clearInterval(timerInt);
   let score = 0;
   activeQuiz.questions.forEach((q, i) => { if (userAns[i] === q.ans) score++; });

@@ -1169,8 +1169,11 @@ function payWithRazorpay() {
     alert("Online gateway abhi setup ho raha hai. Kripya neeche Telegram par screenshot bhej kar Unlock Code lein!");
     return;
   }
-  alert("Razorpay Checkout (" + db.settings.razorpayKey + ") ready for ₹" + (pendingUnlockItem?.price || 59));
+    const amount = pendingUnlockItem?.price || 59;
+  const baseUrl = db.settings.razorpayKey || "https://razorpay.me/@ashokkumarvictorypath";
+  window.open(baseUrl + "/" + amount, "_blank");
 }
+
 
 function verifyManualCode() {
   const code = document.getElementById("unlockCodeInput").value.trim();
@@ -1449,6 +1452,14 @@ function showPolicy(title) {
 function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
 renderAll();
+<script>
+  window.onerror = function() {
+    if ('caches' in window) {
+      caches.keys().then(names => names.forEach(n => caches.delete(n)));
+    }
+  };
 </script>
+  
+  
 </body>
 </html>

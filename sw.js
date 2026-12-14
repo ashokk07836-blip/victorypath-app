@@ -1,4 +1,4 @@
-const CACHE_NAME = 'victorypath-v1';
+const CACHE_NAME = 'victorypath-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './logo.png'];
 
 self.addEventListener('install', (e) => {

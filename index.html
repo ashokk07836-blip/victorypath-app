@@ -56,7 +56,7 @@
       });
     },
   
-        ,
+        
     deleteUser: async (phone) => {
       try {
         await set(ref(rtdb, "victorypath_users/" + phone), null);
@@ -72,6 +72,7 @@
       onValue(ref(rtdb, "victorypath_feedbacks"), (snap) => {
         onFbs(snap.exists() ? snap.val() : {});
       });
+    }
     };
     
   </script>

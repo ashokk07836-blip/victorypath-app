@@ -1178,7 +1178,7 @@ function payWithRazorpay() {
 function verifyManualCode() {
   const code = document.getElementById("unlockCodeInput").value.trim();
   if (!code) return alert("Code dalein!");
-  if (code === db.settings.masterCode  {
+  if (code === db.settings.masterCode)  {
     if (pendingUnlockItem) db.unlockedIds.push(pendingUnlockItem.id);
     
     saveDB();

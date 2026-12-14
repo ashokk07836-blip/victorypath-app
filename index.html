@@ -470,6 +470,8 @@
     <button class="btn-3d" onclick="goHome()" style="padding:8px 14px;background:#0f2c7a;color:#fff;">← Back</button>
     <h3 id="catHeading" style="font-size:17px;font-weight:800;color:#0f2c7a;">Section</h3>
   </div>
+    <div class="tabs-scroll" id="catSubjectTabs" style="display:none;"></div>
+  
   <div id="categoryContent"></div>
 </div>
 
@@ -486,7 +488,8 @@
   <div id="paidExamContent"></div>
 </div>
 
-<!-- STUDENT ACCOUNT / REGISTRATION VIEW -->
+
+<!-- STUDENT ACCOUNT / LOGIN & LOGOUT VIEW -->
 <div id="accountView" style="display:none;padding:14px 16px;">
   <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
     <button class="btn-3d" onclick="goHome()" style="padding:8px 14px;background:#0f2c7a;color:#fff;">← Back</button>
@@ -495,22 +498,27 @@
 
   <div id="registeredProfileCard" class="card-3d" style="padding:16px;margin-bottom:14px;display:none;background:linear-gradient(135deg,#091d54,#1e3a8a);color:#fff;">
     <div style="display:flex;justify-content:space-between;align-items:center;">
-      <span style="background:#22c55e;color:#052e16;font-size:10px;font-weight:800;padding:3px 9px;border-radius:12px;">✓ REGISTERED STUDENT</span>
+      <span style="background:#22c55e;color:#052e16;font-size:10px;font-weight:800;padding:3px 9px;border-radius:12px;">✓ LOGGED IN</span>
       <span id="profPlanTag" style="font-size:11px;color:#fde047;font-weight:700;">Free Plan</span>
     </div>
     <div id="profNameShow" style="font-size:19px;font-weight:800;margin-top:10px;">Student Name</div>
     <div id="profPhoneShow" style="font-size:13px;color:#cbd5e1;margin-top:2px;">📱 +91 0000000000</div>
     <div id="profExamShow" style="font-size:11.5px;color:#fde047;margin-top:4px;">🎯 Target: UKSSSC / Nursing</div>
-    <button class="btn-3d" onclick="sendRegistrationToGmail(true)" style="width:100%;margin-top:12px;padding:9px;background:#f59e0b;color:#091d54;font-size:12px;">
-      ✉️ Send Details to Support Gmail
-    </button>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button class="btn-3d" onclick="sendRegistrationToGmail(true)" style="flex:1;padding:9px;background:#f59e0b;color:#091d54;font-size:11.5px;">
+        ✉️ Support Gmail
+      </button>
+      <button class="btn-3d" onclick="logoutStudentAccount()" style="padding:9px 14px;background:#ef4444;color:#fff;font-size:11.5px;">
+        🚪 Logout
+      </button>
+    </div>
   </div>
 
   <div class="card-3d" style="padding:16px;">
-    <h4 style="color:#0f2c7a;margin-bottom:4px;font-size:15px;" id="regFormHeading">New Student Registration</h4>
-    <p style="font-size:11.5px;color:#64748b;margin-bottom:12px;">Apna Naam aur Mobile Number daal kar account banayein. Aapki registration details Admin ke Support Gmail par bhej di jayengi.</p>
+    <h4 style="color:#0f2c7a;margin-bottom:4px;font-size:15px;" id="regFormHeading">Student Login / New Registration</h4>
+    <p style="font-size:11.5px;color:#64748b;margin-bottom:12px;">Pehle se account hai to apna Mobile Number daal kar Login karein, ya naya account banayein.</p>
 
-    <div class="lbl">Student Full Name *</div>
+    <div class="lbl">Student Full Name (Naye account ke liye)</div>
     <input type="text" id="regName" class="inp" placeholder="Apna poora naam likhein">
 
     <div class="lbl">Mobile Number (10 Digits) *</div>
@@ -525,10 +533,11 @@
     </select>
 
     <button class="btn-3d" onclick="registerStudentAccount()" style="width:100%;padding:12px;background:#16a34a;color:#fff;font-size:14px;">
-      ✓ Register & Save Account
+      ✓ Login / Register Account
     </button>
   </div>
 </div>
+
 
 <!-- TEST PLAYER VIEW -->
 <div id="testView" style="display:none;padding:14px 16px;">
@@ -622,10 +631,11 @@
         <option value="banner">Home Photo / Custom Banner</option>
       </select>
 
-      <div id="examSelectWrap">
-        <div class="lbl">Select Exam (For Paid Section)</div>
+            <div id="examSelectWrap">
+        <div class="lbl" id="subSelectLabel">Select Exam / Subject Section</div>
         <select id="addExamId" class="inp"></select>
       </div>
+
 
       <div class="lbl">Title / Paper Name</div>
       <input type="text" id="addTitle" class="inp" placeholder="e.g. ANM Full Mock Set 1 / B.Sc Sem 3 Botany">
@@ -656,15 +666,27 @@
       <button class="btn-3d" onclick="saveNewItem()" style="width:100%;padding:11px;background:#16a34a;color:#fff;">Save & Publish Live</button>
     </div>
 
-    <!-- TAB 2 -->
+        <!-- TAB 2: EXAMS & SUBJECTS -->
     <div id="admTab_exams" style="display:none;">
-      <div class="lbl">Add New Exam Tab (in Paid Section)</div>
-      <div style="display:flex;gap:6px;">
-        <input type="text" id="newExamName" class="inp" style="margin:0;" placeholder="e.g. UKSSSC VDO / Lab Assistant">
+      <div class="lbl">1. Paid Series Exam Tab Jodein</div>
+      <div style="display:flex;gap:6px;margin-bottom:12px;">
+        <input type="text" id="newExamName" class="inp" style="margin:0;" placeholder="e.g. UKSSSC Lab Assistant">
         <button class="btn-3d" onclick="addExamTab()" style="padding:0 14px;background:#0f2c7a;color:#fde047;">Add</button>
       </div>
-      <div id="admExamList" style="margin-top:12px;"></div>
+
+      <div class="lbl">2. Mock / PYQ / Books ka Subject Jodein</div>
+      <div style="display:flex;gap:6px;">
+        <input type="text" id="newSubjectName" class="inp" style="margin:0;" placeholder="e.g. Uttarakhand GK, Nursing, Botany">
+        <button class="btn-3d" onclick="addSubjectTab()" style="padding:0 14px;background:#16a34a;color:#fff;">Add</button>
+      </div>
+
+      <div style="font-size:11.5px;font-weight:800;color:#0f2c7a;margin-top:12px;">Paid Exams List:</div>
+      <div id="admExamList" style="margin-top:6px;"></div>
+
+      <div style="font-size:11.5px;font-weight:800;color:#16a34a;margin-top:12px;">Mock / PYQ / Books Subjects List:</div>
+      <div id="admSubjectList" style="margin-top:6px;"></div>
     </div>
+
 
     <!-- TAB 3 -->
     <div id="admTab_brand" style="display:none;">
@@ -731,6 +753,15 @@ const DEFAULT_DB = {
     { id: "abkari", name: "Abkari Sipahi", upcoming: true },
     { id: "bsc_nur", name: "B.Sc. Nursing", upcoming: true }
   ],
+    subjects: [
+    { id: "all", name: "All Subjects" },
+    { id: "nursing", name: "ANM / GNM Nursing" },
+    { id: "uk_gk", name: "Uttarakhand GK" },
+    { id: "hindi", name: "Samanya Hindi" },
+    { id: "science", name: "Science / Bio" },
+    { id: "rcu_sub", name: "B.Sc / B.A (RCU)" }
+  ],
+  
   items: [],
   unlockedIds: []
 };
@@ -1012,6 +1043,7 @@ function goHome(fromPop) {
 function openCategory(cat) {
   pushNavHistory("cat_" + cat);
   currentOpenCat = cat;
+  selectedSubjectId = "all";
   isProtectedScreen = (cat === "rcu");
   const titles = {
     mock: "Free Mock Tests", pyq: "Previous Year Papers", books: "Books & Notes",
@@ -1025,11 +1057,32 @@ function openCategory(cat) {
   renderCategoryItems(cat);
 }
 
+function selectSubjectTab(subId) {
+  selectedSubjectId = subId;
+  if (currentOpenCat) renderCategoryItems(currentOpenCat);
+}
+
 function renderCategoryItems(cat) {
-  const list = db.items.filter(i => i.cat === cat);
+  const showTabs = ["mock", "pyq", "books"].includes(cat);
+  const tabBar = document.getElementById("catSubjectTabs");
+  if (showTabs) {
+    const subs = db.subjects || DEFAULT_DB.subjects;
+    tabBar.style.display = "flex";
+    tabBar.innerHTML = subs.map(s => `
+      <button class="exam-tab ${s.id === selectedSubjectId ? 'active' : ''}" onclick="selectSubjectTab('${s.id}')">${s.name}</button>
+    `).join("");
+  } else {
+    tabBar.style.display = "none";
+  }
+
+  let list = db.items.filter(i => i.cat === cat);
+  if (showTabs && selectedSubjectId !== "all") {
+    list = list.filter(i => i.examId === selectedSubjectId);
+  }
+
   const box = document.getElementById("categoryContent");
   if (!list.length) {
-    box.innerHTML = `<div class="empty-box">📭 Abhi is section mein koi material upload nahi hua hai.<br><b>Admin jald hi update karega!</b></div>`;
+    box.innerHTML = `<div class="empty-box">📭 Is subject/section mein abhi koi material upload nahi hua hai.<br><b>Admin jald hi update karega!</b></div>`;
     return;
   }
   box.innerHTML = list.map(item => {
@@ -1039,6 +1092,7 @@ function renderCategoryItems(cat) {
     return renderItemCard(item, !isUnlocked, isFree);
   }).join("");
 }
+
 
 function openPaidSection() {
   pushNavHistory("paid");
@@ -1150,32 +1204,47 @@ function renderAccountView() {
 }
 
 function registerStudentAccount() {
-  const name = document.getElementById("regName").value.trim();
+  const inputName = document.getElementById("regName").value.trim();
   const phone = document.getElementById("regPhone").value.replace(/\D/g, "");
   const exam = document.getElementById("regExam").value;
 
-  if (!name) return alert("Kripya apna Naam likhein!");
   if (phone.length < 10) return alert("Kripya 10 anko ka sahi Mobile Number dalein!");
 
+  const existingUser = registeredUsersMap[phone];
+  const finalName = inputName || (existingUser ? existingUser.name : "");
+  if (!finalName) return alert("Naye account ke liye apna Naam zaroor likhein!");
+
   userProfile = {
-    name,
+    name: finalName,
     phone,
-    exam,
-    registeredAt: new Date().toLocaleString("en-IN")
+    exam: inputName ? exam : (existingUser?.exam || exam),
+    registeredAt: existingUser?.registeredAt || new Date().toLocaleString("en-IN")
   };
   localStorage.setItem("vp_user_profile", JSON.stringify(userProfile));
 
   if (window.vpCloud) {
     window.vpCloud.saveUser(userProfile);
   }
-
-  // Background email notification to Support Gmail
-  sendRegistrationToGmail(false);
+  if (!existingUser) {
+    sendRegistrationToGmail(false);
+  }
 
   renderAll();
   renderAccountView();
-  alert(`🎉 Swagat hai ${name}! Aapka VictoryPath account ban gaya hai.`);
+  alert(`🎉 Welcome back ${finalName}! Aapka account login ho gaya hai.`);
 }
+
+function logoutStudentAccount() {
+  if (!confirm("Kya aap apne account se Logout karna chahte hain?")) return;
+  userProfile = null;
+  localStorage.removeItem("vp_user_profile");
+  document.getElementById("regName").value = "";
+  document.getElementById("regPhone").value = "";
+  renderAll();
+  renderAccountView();
+  alert("✓ Aap successfully Logout ho gaye hain.");
+}
+
 
 function sendRegistrationToGmail(openMailClient) {
   if (!userProfile) return;
@@ -1367,8 +1436,43 @@ function switchAdmTab(tab, btn) {
 }
 
 function toggleExamSelect() {
-  document.getElementById("examSelectWrap").style.display = (document.getElementById("addCat").value === "paid") ? "block" : "none";
+  const cat = document.getElementById("addCat").value;
+  const wrap = document.getElementById("examSelectWrap");
+  const sel = document.getElementById("addExamId");
+  const lbl = document.getElementById("subSelectLabel");
+
+  if (cat === "paid") {
+    wrap.style.display = "block";
+    lbl.innerText = "Select Paid Exam";
+    sel.innerHTML = db.exams.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
+  } else if (["mock", "pyq", "books"].includes(cat)) {
+    wrap.style.display = "block";
+    lbl.innerText = "Select Subject Section";
+    const subs = (db.subjects || DEFAULT_DB.subjects).filter(s => s.id !== "all");
+    sel.innerHTML = subs.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+  } else {
+    wrap.style.display = "none";
+  }
 }
+
+function addSubjectTab() {
+  const name = document.getElementById("newSubjectName").value.trim();
+  if (!name) return;
+  if (!db.subjects) db.subjects = [...DEFAULT_DB.subjects];
+  db.subjects.push({ id: "sub_" + Date.now(), name });
+  document.getElementById("newSubjectName").value = "";
+  saveDB("Naya Subject Section: " + name);
+  refreshAdminLists();
+  toggleExamSelect();
+}
+
+function deleteSubjectTab(id) {
+  db.subjects = (db.subjects || []).filter(s => s.id !== id);
+  saveDB();
+  refreshAdminLists();
+  toggleExamSelect();
+}
+
 
 function toggleJsonBox() {
   const isQuiz = document.getElementById("addType").value === "quiz";
@@ -1456,6 +1560,13 @@ function refreshAdminLists() {
       <span>${e.name}</span>
       <button onclick="deleteExamTab('${e.id}')" style="color:#dc2626;border:none;background:none;font-weight:800;cursor:pointer;">Delete</button>
     </div>`).join("");
+    const subsList = (db.subjects || DEFAULT_DB.subjects).filter(s => s.id !== "all");
+  document.getElementById("admSubjectList").innerHTML = subsList.map(s => `
+    <div style="display:flex;justify-content:space-between;padding:7px 10px;background:#f0fdf4;border-radius:10px;margin-bottom:6px;font-size:12.5px;">
+      <span>${s.name}</span>
+      <button onclick="deleteSubjectTab('${s.id}')" style="color:#dc2626;border:none;background:none;font-weight:800;cursor:pointer;">Delete</button>
+    </div>`).join("");
+  
 
   const usersArr = Object.values(registeredUsersMap || {});
   document.getElementById("admUsersList").innerHTML = usersArr.length ? usersArr.map(u => `

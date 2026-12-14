@@ -344,7 +344,11 @@
     </div>
     <div class="status-actions">
       <div class="net-pill"><span class="dot" id="netDot"></span><span id="netText">Online</span></div>
-      <button class="bell-btn" onclick="enableNotifications()">🔔</button>
+      <button class="bell-btn" onclick="openNotificationBox()" style="position:relative;">
+  🔔
+  <span id="bellBadge" style="display:none;position:absolute;top:5px;right:5px;width:8px;height:8px;background:#ef4444;border-radius:50%;border:1.5px solid #091d54;"></span>
+</button>
+
     </div>
   </div>
 
@@ -743,17 +747,22 @@ function pushNavHistory(tag) {
   }
 }
 
-function saveDB() {
+function saveDB(latestMsg = "Naya study material / test update hua hai!") {
+  db.lastNotice = latestMsg;
+  db.lastUpdatedAt = Date.now();
   localStorage.setItem("vp_pro_db", JSON.stringify(db));
   if (window.vpCloud) {
     window.vpCloud.save({
       settings: db.settings,
       exams: db.exams,
-      items: db.items
+      items: db.items,
+      lastNotice: db.lastNotice,
+      lastUpdatedAt: db.lastUpdatedAt
     });
   }
   renderAll();
 }
+
 
 function forcePushCloud() {
   if (!window.vpCloud) return alert("Internet connection check karein!");
@@ -766,7 +775,30 @@ function forcePushCloud() {
   });
 }
 
-// Real-Time Cloud Sync Bootstrap
+let lastSeenTime = Number(localStorage.getItem("vp_last_seen_update")) || 0;
+
+function triggerSystemNotify(title, bodyText) {
+  document.getElementById("bellBadge").style.display = "block";
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      new Notification(title, { body: bodyText, icon: "logo.png" });
+    } catch (e) {}
+  }
+}
+
+function openNotificationBox() {
+  document.getElementById("bellBadge").style.display = "none";
+  if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission();
+  }
+  const latestItems = [...db.items].reverse().slice(0, 5);
+  document.getElementById("polTitle").innerText = "🔔 Latest App Updates";
+  document.getElementById("polBody").innerHTML = latestItems.length
+    ? latestItems.map(i => `<div style="padding:8px;border-bottom:1px solid #e2e8f0;"><b>${i.title}</b><br><span style="font-size:11px;color:#64748b;">Section: ${i.cat.toUpperCase()}</span></div>`).join("")
+    : "<p>Abhi koi naya update nahi hai. Bell alerts ON hain!</p>";
+  openModalWithHistory("policyModal");
+}
+
 const cloudBoot = setInterval(() => {
   if (window.vpCloud) {
     clearInterval(cloudBoot);
@@ -779,7 +811,19 @@ const cloudBoot = setInterval(() => {
         if (cloudData.settings) {
           db.settings = { ...db.settings, ...cloudData.settings };
         }
+        db.lastNotice = cloudData.lastNotice || "VictoryPath mein naya update aaya hai!";
         localStorage.setItem("vp_pro_db", JSON.stringify(db));
+
+        if (cloudData.updatedAt > lastSeenTime) {
+          if (lastSeenTime !== 0) {
+            triggerSystemNotify("🔔 VictoryPath Update!", db.lastNotice);
+          } else {
+            document.getElementById("bellBadge").style.display = "block";
+          }
+          lastSeenTime = cloudData.updatedAt;
+          localStorage.setItem("vp_last_seen_update", String(lastSeenTime));
+        }
+
         renderAll();
         if (document.getElementById("categoryView").style.display === "block" && currentOpenCat) {
           renderCategoryItems(currentOpenCat);
@@ -788,7 +832,6 @@ const cloudBoot = setInterval(() => {
           renderPaidTabs();
         }
       } else if (!cloudData && db.items && db.items.length > 0) {
-        // Agar cloud abhi khali hai aur local mein purane items hain, toh auto upload kar do
         saveDB();
       }
     });
@@ -801,6 +844,7 @@ const cloudBoot = setInterval(() => {
     });
   }
 }, 150);
+    
 
 let selectedExamId = db.exams[0]?.id || "anm";
 let pendingUnlockItem = null;

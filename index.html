@@ -54,8 +54,26 @@
       onValue(usersRef, (snap) => {
         onUsers(snap.exists() ? snap.val() : {});
       });
-    }
-  };
+    },
+  
+        ,
+    deleteUser: async (phone) => {
+      try {
+        await set(ref(rtdb, "victorypath_users/" + phone), null);
+      } catch (e) { console.error(e); }
+    },
+    saveFeedback: async (fbObj) => {
+      try {
+        await set(ref(rtdb, "victorypath_feedbacks/" + fbObj.id), fbObj);
+        return true;
+      } catch (e) { return false; }
+    },
+    listenFeedbacks: (onFbs) => {
+      onValue(ref(rtdb, "victorypath_feedbacks"), (snap) => {
+        onFbs(snap.exists() ? snap.val() : {});
+      });
+    };
+    
   </script>
 
   <meta name="theme-color" content="#0f2c7a">
@@ -238,14 +256,25 @@
       border: 1.5px dashed #cbd5e1; color: var(--muted); font-size: 13px;
     }
 
-    /* Bottom Nav */
+    
+        /* Bottom Nav - Telegram Floating Pill Style */
     .bottom-nav {
-      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px;
-      background: #fff; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around;
-      padding: 8px 0 10px; z-index: 30; box-shadow: 0 -4px 16px rgba(0,0,0,0.06);
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 28px); max-width: 440px;
+      background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(203, 213, 225, 0.8); border-radius: 32px;
+      display: flex; justify-content: space-around; align-items: center;
+      padding: 6px 8px; z-index: 30; box-shadow: 0 10px 28px rgba(15, 44, 122, 0.18);
     }
-    .nav-btn { background: none; border: none; font-size: 11px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
-    .nav-btn.active { color: var(--blue-main); }
+    .nav-btn {
+      background: none; border: none; font-size: 10.5px; font-weight: 700; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+      padding: 6px 14px; border-radius: 24px; transition: all 0.2s ease;
+    }
+    .nav-btn span { font-size: 17px; }
+    .nav-btn.active {
+      background: #dbeafe; color: var(--blue-main); font-weight: 800;
+    }
 
     /* Modals & Overlays */
     .modal-bg {
@@ -318,6 +347,8 @@
 
   <div class="drawer-help-box">
     <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:7px;text-transform:uppercase;">App Help & Support</div>
+        <div class="help-pill" onclick="toggleDrawer(false);openFeedbackModal()" style="background:#eff6ff;border-color:#93c5fd;">💬 Send App Feedback / Suggestion</div>
+    
     <div class="help-pill" onclick="toggleDrawer(false);showHelpGuide()">❓ App Kaise Use Karein (Help Guide)</div>
     <a id="drawerTgLink" href="#" target="_blank" class="help-pill" style="color:#0284c7;">✈️ Join Telegram Support Group</a>
     <a id="drawerMailLink" href="mailto:support@victorypath.in" class="help-pill">✉️ Email Support</a>
@@ -613,6 +644,8 @@
       <button class="exam-tab" onclick="switchAdmTab('exams', this)">Exams</button>
       <button class="exam-tab" onclick="switchAdmTab('brand', this)">Gmail & Logo</button>
       <button class="exam-tab" onclick="switchAdmTab('users', this)">Users</button>
+            <button class="exam-tab" onclick="switchAdmTab('feedbacks', this)">Feedbacks</button>
+      
       <button class="exam-tab" onclick="switchAdmTab('manage', this)">Manage</button>
     </div>
 
@@ -710,7 +743,12 @@
       <div style="font-size:12px;color:#0f2c7a;font-weight:700;margin-bottom:8px;">Registered Students (Live from Cloud):</div>
       <div id="admUsersList"></div>
     </div>
-
+    <!-- TAB: FEEDBACKS -->
+    <div id="admTab_feedbacks" style="display:none;">
+      <div style="font-size:12px;color:#0f2c7a;font-weight:700;margin-bottom:8px;">Students Feedback & Suggestions:</div>
+      <div id="admFeedbackList"></div>
+    </div>
+    
     <!-- TAB 5: MANAGE -->
     <div id="admTab_manage" style="display:none;">
       <button class="btn-3d" onclick="forcePushCloud()" style="width:100%;padding:10px;background:#1d4ed8;color:#fde047;font-size:12.5px;margin-bottom:12px;">
@@ -1608,6 +1646,110 @@ renderAll();
       caches.keys().then(names => names.forEach(n => caches.delete(n)));
     }
   };
+    // === AUTO-PATCH: FEEDBACK SYSTEM & ADMIN USER DELETE ===
+  (function () {
+    let feedbacksMap = {};
+
+    // 1. Feedbacks live listener
+    setTimeout(() => {
+      if (window.vpCloud && window.vpCloud.listenFeedbacks) {
+        window.vpCloud.listenFeedbacks((fbObj) => {
+          feedbacksMap = fbObj || {};
+          renderFeedbacksInAdmin();
+        });
+      }
+    }, 1200);
+
+    // 2. Render Feedbacks inside Admin Tab
+    window.renderFeedbacksInAdmin = function () {
+      const fbArr = Object.values(feedbacksMap || {}).reverse();
+      const fbBox = document.getElementById("admFeedbackList");
+      if (!fbBox) return;
+      fbBox.innerHTML = fbArr.length ? fbArr.map(f => `
+        <div style="padding:9px 11px;background:#fefce8;border:1px solid #fde047;border-radius:10px;margin-bottom:7px;font-size:12px;">
+          <div style="font-weight:800;color:#854d0e;">💬 ${f.name} (${f.phone || "Guest"})</div>
+          <div style="color:#1e293b;margin:4px 0;line-height:1.4;">${f.msg}</div>
+          <div style="font-size:10px;color:#64748b;">🕒 ${f.time}</div>
+        </div>`).join("") : "<div style='font-size:12px;color:#94a3b8;'>Abhi tak koi feedback nahi aaya hai.</div>";
+    };
+
+    // 3. Patch switchAdmTab so Feedbacks tab works automatically
+    const oldSwitchAdmTab = window.switchAdmTab;
+    window.switchAdmTab = function (tab, btn) {
+      if (typeof oldSwitchAdmTab === "function") oldSwitchAdmTab(tab, btn);
+      ["content", "exams", "brand", "users", "feedbacks", "manage"].forEach(t => {
+        const el = document.getElementById("admTab_" + t);
+        if (el) el.style.display = (t === tab) ? "block" : "none";
+      });
+      if (tab === "feedbacks") renderFeedbacksInAdmin();
+      if (tab === "users") injectDeleteButtonsInUsers();
+    };
+
+    // 4. Patch refreshAdminLists to add Delete buttons in Users tab & refresh Feedbacks
+    const oldRefreshAdmin = window.refreshAdminLists;
+    window.refreshAdminLists = function () {
+      if (typeof oldRefreshAdmin === "function") oldRefreshAdmin();
+      renderFeedbacksInAdmin();
+      injectDeleteButtonsInUsers();
+    };
+
+    function injectDeleteButtonsInUsers() {
+      const list = document.getElementById("admUsersList");
+      if (!list) return;
+      Array.from(list.children).forEach(card => {
+        if (card.querySelector(".vp-del-user-btn")) return;
+        const match = card.innerText.match(/(\d{10})/);
+        if (match) {
+          const phone = match[1];
+          card.style.display = "flex";
+          card.style.justifyContent = "space-between";
+          card.style.alignItems = "center";
+          const btn = document.createElement("button");
+          btn.className = "vp-del-user-btn";
+          btn.innerText = "Delete";
+          btn.style.cssText = "background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;padding:5px 9px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;margin-left:8px;";
+          btn.onclick = () => {
+            if (confirm(`Kya aap ${phone} wale student ko delete karna chahte hain?`)) {
+              if (window.vpCloud && window.vpCloud.deleteUser) window.vpCloud.deleteUser(phone);
+            }
+          };
+          card.appendChild(btn);
+        }
+      });
+    }
+
+    // 5. Student Feedback Popup & Submit
+    window.openFeedbackModal = function () {
+      document.getElementById("polTitle").innerText = "💬 Send Feedback / Suggestion";
+      document.getElementById("polBody").innerHTML = `
+        <p style="margin-bottom:8px;">App mein koi naya test, paper ya feature chahiye to neeche likh kar bhejein:</p>
+        <textarea id="fbMsgInput" class="inp" rows="4" placeholder="Apna feedback ya suggestion yahan likhein..."></textarea>
+        <button class="btn-3d" onclick="submitStudentFeedback()" style="width:100%;padding:11px;background:#16a34a;color:#fff;font-size:13.5px;">✓ Send Feedback</button>
+      `;
+      openModalWithHistory("policyModal");
+    };
+
+    window.submitStudentFeedback = function () {
+      const msg = document.getElementById("fbMsgInput").value.trim();
+      if (!msg) return alert("Kripya apna message likhein!");
+      const fbObj = {
+        id: "fb_" + Date.now(),
+        name: (typeof userProfile !== "undefined" && userProfile?.name) ? userProfile.name : "Student",
+        phone: (typeof userProfile !== "undefined" && userProfile?.phone) ? userProfile.phone : "Not Logged In",
+        msg,
+        time: new Date().toLocaleString("en-IN")
+      };
+      if (window.vpCloud && window.vpCloud.saveFeedback) {
+        window.vpCloud.saveFeedback(fbObj).then(ok => {
+          if (ok) {
+            closeModal("policyModal");
+            alert("✅ Shukriya! Aapka feedback Admin tak pahunch gaya hai.");
+          }
+        });
+      }
+    };
+  })();
+  
 </script>
   
   

@@ -1165,30 +1165,25 @@ function sendRegistrationToGmail(openMailClient) {
 }
 
 function payWithRazorpay() {
-  if (!db.settings.razorpayKey) {
-    alert("Online gateway abhi setup ho raha hai. Kripya neeche Telegram par screenshot bhej kar Unlock Code lein!");
-    return;
-  }
-    const amount = pendingUnlockItem?.price || 59;
-  const baseUrl = db.settings.razorpayKey || "https://razorpay.me/@ashokkumarvictorypath";
-  window.open(baseUrl + "/" + amount, "_blank");
+  const amount = pendingUnlockItem?.price || 9;
+  const title = encodeURIComponent(pendingUnlockItem?.title || "VictoryPath");
+  window.location.href = `upi://pay?pa=Ashokk07836-1@okhdfcbank&pn=VictoryPath&am=${amount}&cu=INR&tn=${title}`;
 }
-
 
 function verifyManualCode() {
   const code = document.getElementById("unlockCodeInput").value.trim();
   if (!code) return alert("Code dalein!");
-  if (code === db.settings.masterCode)  {
+  if (code === db.settings.masterCode) {
     if (pendingUnlockItem) db.unlockedIds.push(pendingUnlockItem.id);
-    
     saveDB();
     closeModal("unlockModal");
-    alert("🎉 Verified! Aapka Paid Content unlock ho gaya hai.");
+    alert("✅ Verified! Aapka Paid Content unlock ho gaya hai.");
     renderPaidItems();
   } else {
     alert("❌ Galat code! Sahi code ke liye Telegram par message karein.");
   }
 }
+
 
 function startQuiz(item) {
   pushNavHistory("quiz");

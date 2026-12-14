@@ -1729,9 +1729,12 @@ renderAll();
       openModalWithHistory("policyModal");
     };
 
-    window.submitStudentFeedback = function () {
+        window.submitStudentFeedback = async function () {
       const msg = document.getElementById("fbMsgInput").value.trim();
       if (!msg) return alert("Kripya apna message likhein!");
+      const btn = event?.target;
+      if (btn) { btn.innerText = "Sending..."; btn.disabled = true; }
+
       const fbObj = {
         id: "fb_" + Date.now(),
         name: (typeof userProfile !== "undefined" && userProfile?.name) ? userProfile.name : "Student",
@@ -1739,16 +1742,26 @@ renderAll();
         msg,
         time: new Date().toLocaleString("en-IN")
       };
-      if (window.vpCloud && window.vpCloud.saveFeedback) {
-        window.vpCloud.saveFeedback(fbObj).then(ok => {
-          if (ok) {
-            closeModal("policyModal");
-            alert("✅ Shukriya! Aapka feedback Admin tak pahunch gaya hai.");
-          }
-        });
+
+      try {
+        if (!window.vpCloud || !window.vpCloud.saveFeedback) {
+          throw new Error("Cloud sync abhi load nahi hua, page refresh karein.");
+        }
+        const ok = await window.vpCloud.saveFeedback(fbObj);
+        if (ok) {
+          closeModal("policyModal");
+          alert("✅ Shukriya! Aapka feedback Admin tak pahunch gaya hai.");
+        } else {
+          alert("⚠️ Firebase Rules ne 'victorypath_feedbacks' ko block kiya hai! Firebase Console > Realtime Database > Rules mein '.write': true check karein.");
+        }
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        if (btn) { btn.innerText = "✓ Send Feedback"; btn.disabled = false; }
       }
     };
   })();
+  
   
 </script>
   

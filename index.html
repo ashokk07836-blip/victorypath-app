@@ -1452,7 +1452,7 @@ function showPolicy(title) {
 function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
 renderAll();
-<script>
+
   window.onerror = function() {
     if ('caches' in window) {
       caches.keys().then(names => names.forEach(n => caches.delete(n)));

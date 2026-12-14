@@ -1178,9 +1178,9 @@ function payWithRazorpay() {
 function verifyManualCode() {
   const code = document.getElementById("unlockCodeInput").value.trim();
   if (!code) return alert("Code dalein!");
-  if (code === db.settings.masterCode || code === "VP-ALL-FREE") {
+  if (code === db.settings.masterCode  {
     if (pendingUnlockItem) db.unlockedIds.push(pendingUnlockItem.id);
-    db.unlockedIds.push("ALL_PRO");
+    
     saveDB();
     closeModal("unlockModal");
     alert("🎉 Verified! Aapka Paid Content unlock ho gaya hai.");

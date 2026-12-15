@@ -857,6 +857,7 @@ function saveDB(latestMsg = "Naya study material / test update hua hai!") {
     window.vpCloud.save({
       settings: db.settings,
       exams: db.exams,
+      subjects: db.subjects || DEFAULT_DB.subjects,
       items: db.items,
       lastNotice: db.lastNotice,
       lastUpdatedAt: db.lastUpdatedAt
@@ -865,17 +866,21 @@ function saveDB(latestMsg = "Naya study material / test update hua hai!") {
   renderAll();
 }
 
-
 function forcePushCloud() {
   if (!window.vpCloud) return alert("Internet connection check karein!");
+  db.lastUpdatedAt = Date.now();
   window.vpCloud.save({
     settings: db.settings,
     exams: db.exams,
-    items: db.items
+    subjects: db.subjects || DEFAULT_DB.subjects,
+    items: db.items,
+    lastNotice: db.lastNotice || "VictoryPath Data Updated!",
+    lastUpdatedAt: db.lastUpdatedAt
   }).then((ok) => {
-    if (ok) alert("✅ Saara data Firebase Cloud par live ho gaya hai!");
+    if (ok) alert("✅ Saara data (Subjects + PDFs) Firebase Cloud par live ho gaya hai!");
   });
 }
+
 
 let lastSeenTime = Number(localStorage.getItem("vp_last_seen_update")) || 0;
 
@@ -910,6 +915,10 @@ const cloudBoot = setInterval(() => {
         if (cloudData.exams) {
           db.exams = Array.isArray(cloudData.exams) ? cloudData.exams : Object.values(cloudData.exams);
         }
+                if (cloudData.subjects) {
+          db.subjects = Array.isArray(cloudData.subjects) ? cloudData.subjects : Object.values(cloudData.subjects);
+                }
+        
         if (cloudData.settings) {
           db.settings = { ...db.settings, ...cloudData.settings };
         }

@@ -1319,8 +1319,9 @@ function sendRegistrationToGmail(openMailClient) {
 function payWithRazorpay() {
   const amount = pendingUnlockItem?.price || 9;
   const title = encodeURIComponent(pendingUnlockItem?.title || "VictoryPath");
-  window.location.href = `upi://pay?pa=Ashokk07836-1@okhdfcbank&pn=VictoryPath&am=${amount}&cu=INR&tn=${title}`;
+  window.location.href = `upi://pay?pa=paytm.s4zxgl3@pty&pn=VictoryPath&am=${amount}&cu=INR&tn=${title}`;
 }
+
 
 function verifyManualCode() {
   const code = document.getElementById("unlockCodeInput").value.trim();

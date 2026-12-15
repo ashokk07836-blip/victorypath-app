@@ -1212,114 +1212,11 @@ function renderPaidItems() {
   }).join("");
 }
 
-function renderItemCard(item, isLocked, isFreeDemo) {
-  const badge = isFreeDemo ? `<span class="badge-free">FREE</span>` :
-                (isLocked ? `<span class="badge-paid">🔒 ₹${item.price}</span>` : `<span class="badge-free">UNLOCKED</span>`);
-  return `
-    <div class="card-3d item-row">
-      <div>
-        ${badge}
-        <div style="font-weight:800;font-size:14px;color:#0f172a;margin-top:4px;">${item.title}</div>
-        <div style="font-size:11px;color:#64748b;margin-top:2px;">${item.type === 'quiz' ? `⏱️ ${item.time || 60} Min • ${item.questions?.length || 0} Qs` : '📄 Book / PDF / Study Material'}</div>
-      </div>
-      <button class="btn-3d" onclick="handleItemClick('${item.id}', ${isLocked})" style="padding:9px 14px;background:${isLocked ? '#f59e0b' : '#0f2c7a'};color:${isLocked ? '#091d54' : '#fff'};font-size:12px;">
-        ${isLocked ? 'Unlock' : 'Open ➔'}
-      </button>
-    </div>`;
-}
 
 
 
 
-function handleItemClick(id, isLocked) {
-  const item = db.items.find(i => i.id === id);
-  if (!item) return;
-  if (isLocked) {
-    pendingUnlockItem = item;
-    document.getElementById("unlockDesc").innerText = `"${item.title}" ko unlock karne ke liye neeche payment karein ya Telegram se code dalein.`;
-    document.getElementById("unlockPriceText").innerText = "₹" + (item.price || 59);
-    openModalWithHistory("unlockModal");
-    return;
-  }
-  if (item.type === "quiz" && item.questions?.length) startQuiz(item);
-  else if (item.url) window.open(item.url, "_blank");
-  else alert("Link not attached yet.");
-}
 
-// STUDENT ACCOUNT & REGISTRATION
-function openAccountView() {
-  pushNavHistory("account");
-  currentOpenCat = null;
-  hideAllViews();
-  document.getElementById("accountView").style.display = "block";
-  setActiveNav("navAcc");
-  renderAccountView();
-}
-
-function renderAccountView() {
-  const card = document.getElementById("registeredProfileCard");
-  if (userProfile && userProfile.name) {
-    card.style.display = "block";
-    document.getElementById("profNameShow").innerText = userProfile.name;
-    document.getElementById("profPhoneShow").innerText = "📱 +91 " + userProfile.phone;
-    document.getElementById("profExamShow").innerText = "🎯 Target: " + (userProfile.exam || "UKSSSC / Nursing");
-    document.getElementById("profPlanTag").innerText = db.unlockedIds.includes("ALL_PRO") ? "👑 Pro Active" : "Free Plan";
-    document.getElementById("regFormHeading").innerText = "Update Account Details";
-    document.getElementById("regName").value = userProfile.name;
-    document.getElementById("regPhone").value = userProfile.phone;
-    if (userProfile.exam) document.getElementById("regExam").value = userProfile.exam;
-  } else {
-    card.style.display = "none";
-    document.getElementById("regFormHeading").innerText = "New Student Registration";
-  }
-}
-
-function registerStudentAccount() {
-  const inputName = document.getElementById("regName").value.trim();
-  const phone = document.getElementById("regPhone").value.replace(/\D/g, "");
-  const exam = document.getElementById("regExam").value;
-
-  if (phone.length < 10) return alert("Kripya 10 anko ka sahi Mobile Number dalein!");
-
-  const existingUser = registeredUsersMap[phone];
-  const finalName = inputName || (existingUser ? existingUser.name : "");
-  if (!finalName) return alert("Naye account ke liye apna Naam zaroor likhein!");
-
-  userProfile = {
-    name: finalName,
-    phone,
-    exam: inputName ? exam : (existingUser?.exam || exam),
-    registeredAt: existingUser?.registeredAt || new Date().toLocaleString("en-IN")
-  };
-  localStorage.setItem("vp_user_profile", JSON.stringify(userProfile));
-
-  if (window.vpCloud) {
-    window.vpCloud.saveUser(userProfile);
-  }
-  if (!existingUser) {
-    sendRegistrationToGmail(false);
-  }
-
-  renderAll();
-  renderAccountView();
-  alert(`🎉 Welcome back ${finalName}! Aapka account login ho gaya hai.`);
-}
-
-function logoutStudentAccount() {
-  if (!confirm("Kya aap apne account se Logout karna chahte hain?")) return;
-  userProfile = null;
-  localStorage.removeItem("vp_user_profile");
-  document.getElementById("regName").value = "";
-  document.getElementById("regPhone").value = "";
-  renderAll();
-  renderAccountView();
-  alert("✓ Aap successfully Logout ho gaye hain.");
-}
-
-
-function sendRegistrationToGmail(openMailClient) {
-  if (!userProfile) return;
-  const targetEmail = db.settings.email || "support@victorypath.in";
 
 function handleItemClick(id, isLocked) {
   const item = db.items.find(i => i.id === id);

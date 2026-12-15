@@ -1211,6 +1211,22 @@ function renderPaidItems() {
     return renderItemCard(item, !isUnlocked, isFree);
   }).join("");
 }
+  function renderItemCard(item, isLocked, isFreeDemo) {
+  const badge = isFreeDemo ? `<span class="badge-free">FREE</span>` :
+                (isLocked ? `<span class="badge-paid">🔒 ₹${item.price}</span>` : `<span class="badge-free">UNLOCKED</span>`);
+  return `
+    <div class="card-3d item-row">
+      <div>
+        ${badge}
+        <div style="font-weight:800;font-size:14px;color:#0f172a;margin-top:4px;">${item.title}</div>
+        <div style="font-size:11px;color:#64748b;margin-top:2px;">${item.type === 'quiz' ? `⏱️ ${item.time || 60} Min • ${item.questions?.length || 0} Qs` : '📄 Book / PDF / Study Material'}</div>
+      </div>
+      <button class="btn-3d" onclick="handleItemClick('${item.id}', ${isLocked})" style="padding:9px 14px;background:${isLocked ? '#f59e0b' : '#0f2c7a'};color:${isLocked ? '#091d54' : '#fff'};font-size:12px;">
+        ${isLocked ? 'Unlock' : 'Open ➔'}
+      </button>
+    </div>`;
+  }
+  
 
 
 

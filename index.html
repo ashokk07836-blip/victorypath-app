@@ -528,6 +528,7 @@
     <h3 style="font-size:17px;font-weight:800;color:#0f2c7a;">👤 My Student Account</h3>
   </div>
 
+  <!-- Logged In Profile Card -->
   <div id="registeredProfileCard" class="card-3d" style="padding:16px;margin-bottom:14px;display:none;background:linear-gradient(135deg,#091d54,#1e3a8a);color:#fff;">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <span style="background:#22c55e;color:#052e16;font-size:10px;font-weight:800;padding:3px 9px;border-radius:12px;">✓ LOGGED IN</span>
@@ -546,29 +547,56 @@
     </div>
   </div>
 
-  <div class="card-3d" style="padding:16px;">
-    <h4 style="color:#0f2c7a;margin-bottom:4px;font-size:15px;" id="regFormHeading">Student Login / New Registration</h4>
-    <p style="font-size:11.5px;color:#64748b;margin-bottom:12px;">Pehle se account hai to apna Mobile Number daal kar Login karein, ya naya account banayein.</p>
+  <!-- Auth Box (Separate New Registration & Login Tabs) -->
+  <div id="authFormsWrapper" class="card-3d" style="padding:16px;">
+    <div style="display:flex;gap:8px;margin-bottom:14px;background:#f1f5f9;padding:5px;border-radius:14px;">
+      <button id="tabBtnRegister" class="btn-3d" onclick="switchAuthMode('register')" style="flex:1;padding:9px;background:#0f2c7a;color:#fde047;font-size:12.5px;">
+        📝 New Registration
+      </button>
+      <button id="tabBtnLogin" class="btn-3d" onclick="switchAuthMode('login')" style="flex:1;padding:9px;background:#e2e8f0;color:#334155;font-size:12.5px;box-shadow:none;">
+        🔑 Login (Old User)
+      </button>
+    </div>
 
-    <div class="lbl">Student Full Name (Naye account ke liye)</div>
-    <input type="text" id="regName" class="inp" placeholder="Apna poora naam likhein">
+    <!-- Mode 1: Fresh Registration -->
+    <div id="registerBox">
+      <h4 style="color:#0f2c7a;margin-bottom:4px;font-size:15px;">Fresh Student Registration</h4>
+      <p style="font-size:11.5px;color:#64748b;margin-bottom:12px;">Naye student pehle apna Naam aur Mobile Number daal kar register karein.</p>
 
-    <div class="lbl">Mobile Number (10 Digits) *</div>
-    <input type="tel" id="regPhone" class="inp" maxlength="10" placeholder="e.g. 9876543210">
+      <div class="lbl">Student Full Name *</div>
+      <input type="text" id="regName" class="inp" placeholder="Apna poora naam likhein">
 
-    <div class="lbl">Target Exam / College</div>
-    <select id="regExam" class="inp">
-      <option value="ANM / GNM Nursing">ANM / GNM Nursing</option>
-      <option value="UKSSSC Police / Group C">UKSSSC Police / Group C</option>
-      <option value="RCU PG College Uttarkashi">RCU PG College Uttarkashi</option>
-      <option value="B.Sc. Nursing / Other">B.Sc. Nursing / Other</option>
-    </select>
+      <div class="lbl">Mobile Number (10 Digits) *</div>
+      <input type="tel" id="regPhone" class="inp" maxlength="10" placeholder="e.g. 9876543210">
 
-    <button class="btn-3d" onclick="registerStudentAccount()" style="width:100%;padding:12px;background:#16a34a;color:#fff;font-size:14px;">
-      ✓ Login / Register Account
-    </button>
+      <div class="lbl">Target Exam / College</div>
+      <select id="regExam" class="inp">
+        <option value="ANM / GNM Nursing">ANM / GNM Nursing</option>
+        <option value="UKSSSC Police / Group C">UKSSSC Police / Group C</option>
+        <option value="RCU PG College Uttarkashi">RCU PG College Uttarkashi</option>
+        <option value="B.Sc. Nursing / Other">B.Sc. Nursing / Other</option>
+      </select>
+
+      <button class="btn-3d" onclick="registerFreshStudent()" style="width:100%;padding:12px;background:#16a34a;color:#fff;font-size:14px;">
+        ✓ Complete Registration
+      </button>
+    </div>
+
+    <!-- Mode 2: Existing Student Login -->
+    <div id="loginBox" style="display:none;">
+      <h4 style="color:#0f2c7a;margin-bottom:4px;font-size:15px;">Purana Account Login Karein</h4>
+      <p style="font-size:11.5px;color:#64748b;margin-bottom:12px;">App delete ho gaya tha ya Logout kiya tha? Apna registered Mobile Number dalein.</p>
+
+      <div class="lbl">Registered Mobile Number (10 Digits) *</div>
+      <input type="tel" id="loginPhone" class="inp" maxlength="10" placeholder="Apna 10 anko ka number dalein">
+
+      <button class="btn-3d" onclick="loginExistingStudent()" style="width:100%;padding:12px;background:#1d4ed8;color:#fde047;font-size:14px;">
+        🔑 Login & Restore My Account
+      </button>
+    </div>
   </div>
 </div>
+
 
 
 <!-- TEST PLAYER VIEW -->
@@ -807,6 +835,10 @@ const DEFAULT_DB = {
 
 let db = JSON.parse(localStorage.getItem("vp_pro_db")) || DEFAULT_DB;
 let userProfile = JSON.parse(localStorage.getItem("vp_user_profile")) || null;
+  if (!userProfile || !userProfile.phone) {
+  db.unlockedIds = [];
+  }
+  
 let registeredUsersMap = {};
 let currentOpenCat = null;
 let isHandlingPopState = false;
@@ -1289,7 +1321,163 @@ function sendRegistrationToGmail(openMailClient) {
   if (!userProfile) return;
   const targetEmail = db.settings.email || "support@victorypath.in";
 
-  // 1. Silent FormSubmit AJAX trigger to Support Gmail
+function handleItemClick(id, isLocked) {
+  const item = db.items.find(i => i.id === id);
+  if (!item) return;
+
+  // Bina Login/Registration ke Paid Content kharidne par rok
+  if (isLocked && (!userProfile || !userProfile.phone)) {
+    alert("🔒 Paid Content kharidne ke liye pehle apna Account Register ya Login karein!");
+    openAccountView();
+    return;
+  }
+
+  if (isLocked) {
+    pendingUnlockItem = item;
+    document.getElementById("unlockDesc").innerText = `"${item.title}" ko unlock karne ke liye neeche payment karein ya Telegram se code dalein.`;
+    document.getElementById("unlockPriceText").innerText = "₹" + (item.price || 59);
+    openModalWithHistory("unlockModal");
+    return;
+  }
+  if (item.type === "quiz" && item.questions?.length) startQuiz(item);
+  else if (item.url) window.open(item.url, "_blank");
+  else alert("Link not attached yet.");
+}
+
+// STUDENT ACCOUNT: SEPARATE REGISTRATION, LOGIN & LOGOUT
+function openAccountView() {
+  pushNavHistory("account");
+  currentOpenCat = null;
+  hideAllViews();
+  document.getElementById("accountView").style.display = "block";
+  setActiveNav("navAcc");
+  renderAccountView();
+}
+
+function switchAuthMode(mode) {
+  const isReg = (mode === "register");
+  document.getElementById("registerBox").style.display = isReg ? "block" : "none";
+  document.getElementById("loginBox").style.display = isReg ? "none" : "block";
+
+  document.getElementById("tabBtnRegister").style.background = isReg ? "#0f2c7a" : "#e2e8f0";
+  document.getElementById("tabBtnRegister").style.color = isReg ? "#fde047" : "#334155";
+  document.getElementById("tabBtnLogin").style.background = !isReg ? "#0f2c7a" : "#e2e8f0";
+  document.getElementById("tabBtnLogin").style.color = !isReg ? "#fde047" : "#334155";
+}
+
+function renderAccountView() {
+  const card = document.getElementById("registeredProfileCard");
+  const forms = document.getElementById("authFormsWrapper");
+  if (userProfile && userProfile.name) {
+    card.style.display = "block";
+    forms.style.display = "none";
+    document.getElementById("profNameShow").innerText = userProfile.name;
+    document.getElementById("profPhoneShow").innerText = "📱 +91 " + userProfile.phone;
+    document.getElementById("profExamShow").innerText = "🎯 Target: " + (userProfile.exam || "UKSSSC / Nursing");
+    document.getElementById("profPlanTag").innerText = db.unlockedIds.length > 0 ? `👑 ${db.unlockedIds.length} Paid Unlocked` : "Free Plan";
+  } else {
+    card.style.display = "none";
+    forms.style.display = "block";
+    switchAuthMode("register");
+  }
+}
+
+// 1. Fresh Registration (Pehle se registered number ko catch karega)
+function registerFreshStudent() {
+  const name = document.getElementById("regName").value.trim();
+  const phone = document.getElementById("regPhone").value.replace(/\D/g, "");
+  const exam = document.getElementById("regExam").value;
+
+  if (!name) return alert("Kripya apna poora Naam likhein!");
+  if (phone.length !== 10) return alert("Kripya 10 anko ka sahi Mobile Number dalein!");
+
+  const existingUser = registeredUsersMap[phone];
+  if (existingUser) {
+    alert(`⚠️ Ye Mobile Number (${phone}) pehle se "${existingUser.name}" ke naam se registered hai!\n\nKripya "Login (Old User)" par click karke Login karein.`);
+    switchAuthMode("login");
+    document.getElementById("loginPhone").value = phone;
+    return;
+  }
+
+  db.unlockedIds = [];
+  localStorage.setItem("vp_pro_db", JSON.stringify(db));
+
+  userProfile = {
+    name,
+    phone,
+    exam,
+    registeredAt: new Date().toLocaleString("en-IN"),
+    unlockedIds: []
+  };
+  localStorage.setItem("vp_user_profile", JSON.stringify(userProfile));
+
+  if (window.vpCloud) {
+    window.vpCloud.saveUser(userProfile);
+  }
+  sendRegistrationToGmail(false);
+
+  renderAll();
+  renderAccountView();
+  alert(`🎉 Welcome ${name}! Aapka naya VictoryPath account ban gaya hai.`);
+}
+
+// 2. Old User Login (App delete ya Logout ke baad purana data restore karega)
+function loginExistingStudent() {
+  const phone = document.getElementById("loginPhone").value.replace(/\D/g, "");
+  if (phone.length !== 10) return alert("Kripya apna 10 anko ka registered Mobile Number dalein!");
+
+  const existingUser = registeredUsersMap[phone];
+  if (!existingUser) {
+    alert("❌ Is Mobile Number se koi purana account nahi mila! Kripya pehle New Registration karein.");
+    switchAuthMode("register");
+    document.getElementById("regPhone").value = phone;
+    return;
+  }
+
+  const restoredUnlocks = Array.isArray(existingUser.unlockedIds) ? existingUser.unlockedIds : [];
+  db.unlockedIds = [...new Set(restoredUnlocks)];
+  localStorage.setItem("vp_pro_db", JSON.stringify(db));
+
+  userProfile = {
+    name: existingUser.name,
+    phone: existingUser.phone,
+    exam: existingUser.exam || "UKSSSC / Nursing",
+    registeredAt: existingUser.registeredAt || new Date().toLocaleString("en-IN"),
+    unlockedIds: db.unlockedIds
+  };
+  localStorage.setItem("vp_user_profile", JSON.stringify(userProfile));
+
+  renderAll();
+  renderAccountView();
+  alert(`🎉 Welcome back ${existingUser.name}! Aapka account aur ${db.unlockedIds.length} paid items wapas khul gaye hain.`);
+}
+
+// 3. Logout (Saara paid content turant lock karega)
+function logoutStudentAccount() {
+  if (!confirm("Kya aap Logout karna chahte hain? Logout karne par paid content lock ho jayega.")) return;
+
+  if (userProfile && userProfile.phone && window.vpCloud) {
+    userProfile.unlockedIds = [...new Set(db.unlockedIds)];
+    window.vpCloud.saveUser(userProfile);
+  }
+
+  userProfile = null;
+  db.unlockedIds = [];
+  localStorage.removeItem("vp_user_profile");
+  localStorage.setItem("vp_pro_db", JSON.stringify(db));
+
+  document.getElementById("regName").value = "";
+  document.getElementById("regPhone").value = "";
+  document.getElementById("loginPhone").value = "";
+  renderAll();
+  renderAccountView();
+  alert("✓ Aap Logout ho gaye hain aur paid content lock kar diya gaya hai.");
+}
+
+function sendRegistrationToGmail(openMailClient) {
+  if (!userProfile) return;
+  const targetEmail = db.settings.email || "support@victorypath.in";
+
   fetch("https://formsubmit.co/ajax/" + encodeURIComponent(targetEmail), {
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -1302,7 +1490,6 @@ function sendRegistrationToGmail(openMailClient) {
     })
   }).catch(() => {});
 
-  // 2. Direct Gmail app / Mailto trigger when user taps the button
   if (openMailClient) {
     const subj = encodeURIComponent(`VictoryPath New Registration - ${userProfile.name}`);
     const body = encodeURIComponent(
@@ -1317,21 +1504,41 @@ function sendRegistrationToGmail(openMailClient) {
 }
 
 function payWithRazorpay() {
+  if (!userProfile || !userProfile.phone) {
+    closeModal("unlockModal");
+    alert("Pehle apna Account Register ya Login karein!");
+    openAccountView();
+    return;
+  }
   const amount = pendingUnlockItem?.price || 9;
   const title = encodeURIComponent(pendingUnlockItem?.title || "VictoryPath");
   window.location.href = `upi://pay?pa=paytm.s4zxgl3@pty&pn=VictoryPath&am=${amount}&cu=INR&tn=${title}`;
 }
 
-
 function verifyManualCode() {
+  if (!userProfile || !userProfile.phone) {
+    closeModal("unlockModal");
+    alert("Code dalne se pehle apna Account Register ya Login karein!");
+    openAccountView();
+    return;
+  }
   const code = document.getElementById("unlockCodeInput").value.trim();
   if (!code) return alert("Code dalein!");
   if (code === db.settings.masterCode) {
-    if (pendingUnlockItem) db.unlockedIds.push(pendingUnlockItem.id);
+    if (pendingUnlockItem && !db.unlockedIds.includes(pendingUnlockItem.id)) {
+      db.unlockedIds.push(pendingUnlockItem.id);
+    }
+    userProfile.unlockedIds = [...new Set(db.unlockedIds)];
+    localStorage.setItem("vp_user_profile", JSON.stringify(userProfile));
+    if (window.vpCloud) {
+      window.vpCloud.saveUser(userProfile);
+    }
+
     saveDB();
     closeModal("unlockModal");
-    alert("✅ Verified! Aapka Paid Content unlock ho gaya hai.");
-    renderPaidItems();
+    alert("✅ Verified! Ye item aapke account mein permanent unlock ho gaya hai.");
+    if (document.getElementById("paidView").style.display === "block") renderPaidItems();
+    if (document.getElementById("categoryView").style.display === "block" && currentOpenCat) renderCategoryItems(currentOpenCat);
   } else {
     alert("❌ Galat code! Sahi code ke liye Telegram par message karein.");
   }

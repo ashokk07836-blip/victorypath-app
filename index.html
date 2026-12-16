@@ -2723,6 +2723,623 @@ renderAll();
         <div class="card-3d" style="padding:20px 16px;text-align:center;">
           <div style="font-size:44px;">🏆</div>
           <h3 style="color:#0f2c7a;margin:6px 0 2px;">Swipe Round Complete!</h3>
+<!-- ==================== VICTORYPATH FINAL 3-IN-1 UPGRADE BLOCK ==================== -->
+<style>
+  /* 1. Statement Swipe Home Card */
+  .swipe-home-card {
+    background: linear-gradient(135deg, #065f46 0%, #047857 55%, #0d9488 100%);
+    color: #fff; padding: 15px; border-radius: 20px; cursor: pointer;
+    border: 1.5px solid #5eead4;
+    box-shadow: 0 6px 0 #064e3b, 0 12px 20px rgba(6, 95, 70, 0.25);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .swipe-home-card:active { transform: translateY(3px); box-shadow: 0 3px 0 #064e3b; }
+
+  /* 2. Swipe Card Deck Arena */
+  .swipe-arena {
+    position: relative; width: 100%; min-height: 310px; margin: 10px 0 14px;
+    display: flex; align-items: center; justify-content: center; touch-action: pan-y;
+  }
+  .swipe-card {
+    width: 100%; min-height: 290px; background: #ffffff; border-radius: 22px;
+    padding: 20px 18px; border: 2px solid #cbd5e1;
+    box-shadow: 0 10px 25px rgba(15, 44, 122, 0.14);
+    display: flex; flex-direction: column; justify-content: space-between;
+    position: relative; user-select: none; cursor: grab;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .swipe-card.dragging { transition: none; cursor: grabbing; }
+  .swipe-stamp {
+    position: absolute; top: 16px; padding: 5px 12px; border-radius: 10px;
+    font-size: 14px; font-weight: 900; letter-spacing: 1px; opacity: 0;
+    pointer-events: none; text-transform: uppercase;
+  }
+  .stamp-right {
+    left: 16px; color: #16a34a; border: 3px solid #16a34a;
+    background: rgba(220, 252, 231, 0.92); transform: rotate(-12deg);
+  }
+  .stamp-left {
+    right: 16px; color: #dc2626; border: 3px solid #dc2626;
+    background: rgba(254, 226, 226, 0.92); transform: rotate(12deg);
+  }
+
+  /* 3. Folder Pack Banner inside Paid Section */
+  .folder-pack-banner {
+    background: linear-gradient(135deg, #091d54 0%, #1e3a8a 65%, #b45309 100%);
+    color: #fff; border-radius: 18px; padding: 14px; margin-bottom: 13px;
+    border: 1.5px solid #fbbf24; box-shadow: 0 6px 16px rgba(9, 29, 84, 0.2);
+  }
+</style>
+
+<!-- STATEMENT SWIPE CARDS VIEW -->
+<div id="swipeView" style="display:none;padding:14px 16px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+    <div style="display:flex;align-items:center;gap:9px;">
+      <button class="btn-3d" onclick="goHome()" style="padding:8px 13px;background:#0f2c7a;color:#fff;">← Back</button>
+      <div>
+        <h3 style="font-size:16px;font-weight:800;color:#0f2c7a;">🃏 Statement Swipe</h3>
+        <div style="font-size:11px;color:#64748b;">Right = Sahi (True) • Left = Galat (False)</div>
+      </div>
+    </div>
+    <div style="background:#0f2c7a;color:#fde047;padding:5px 10px;border-radius:12px;font-size:12px;font-weight:800;" id="swipeScorePill">
+      Score: 0
+    </div>
+  </div>
+
+  <!-- Sections Tabs for Swipe Cards -->
+  <div class="tabs-scroll" id="swipeSectionTabs"></div>
+
+  <!-- Deck Selector -->
+  <div id="swipeDeckSelector" style="margin-bottom:8px;"></div>
+
+  <!-- Interactive Swipe Card & Final Analysis Box -->
+  <div id="swipeArenaWrap"></div>
+</div>
+
+<script>
+(function () {
+  // =========================================================================
+  // 1. JSON QUESTIONS ME IMAGE / DIAGRAM SUPPORT + ADMIN IMAGE HELPER
+  // =========================================================================
+  function buildQuestionMediaHTML(q) {
+    const raw = (q && (q.img || q.image || q.diagram || q.svg) || "").trim();
+    if (!raw) return "";
+    if (raw.startsWith("<svg")) {
+      return `<div style="margin:10px 0;padding:10px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;text-align:center;overflow-x:auto;">${raw}</div>`;
+    }
+    return `<div style="margin:10px 0;text-align:center;">
+      <img src="${raw}" alt="Diagram" style="max-width:100%;max-height:230px;border-radius:12px;border:1.5px solid #cbd5e1;object-fit:contain;background:#fff;padding:4px;">
+    </div>`;
+  }
+
+  window.renderQuestion = function () {
+    const q = activeQuiz.questions[qIndex];
+    const mediaHTML = buildQuestionMediaHTML(q);
+    document.getElementById("questionBox").innerHTML = `
+      <div style="font-size:12px;font-weight:800;color:#1d4ed8;margin-bottom:6px;">Question ${qIndex + 1} / ${activeQuiz.questions.length}</div>
+      <div style="font-size:15px;font-weight:700;margin-bottom:8px;line-height:1.45;">${q.q}</div>
+      ${mediaHTML}
+      ${q.opts.map((opt, idx) => `
+        <div onclick="selectOpt(${idx})" style="padding:11px 13px;border-radius:12px;margin-bottom:8px;border:2px solid ${userAns[qIndex]===idx?'#0f2c7a':'#e2e8f0'};background:${userAns[qIndex]===idx?'#eff6ff':'#fff'};font-size:13.5px;font-weight:600;cursor:pointer;">
+          ${String.fromCharCode(65+idx)}. ${opt}
+        </div>
+      `).join("")}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;">
+        <button class="btn-3d" onclick="if(qIndex>0){qIndex--;renderQuestion();}" style="padding:9px 14px;background:#e2e8f0;color:#1e293b;">← Prev</button>
+        <button class="btn-3d" onclick="if(confirm('Kya aap test submit karna chahte hain?')) submitQuiz();" style="padding:9px 14px;background:#16a34a;color:#fff;font-weight:700;">Submit</button>
+        ${qIndex < activeQuiz.questions.length - 1
+          ? `<button class="btn-3d" onclick="qIndex++;renderQuestion();" style="padding:9px 14px;background:#0f2c7a;color:#fff;">Next →</button>`
+          : `<span style="width:65px;"></span>`}
+      </div>
+    `;
+  };
+
+  window.generateAnalysis = function (questions, userAnswers) {
+    let secStats = {};
+    let reviewHTML = '<div style="margin-top:18px; text-align:left;">';
+    questions.forEach((item, i) => {
+      const secMatch = item.q.match(/\[(.*?)\]/);
+      const sec = secMatch ? secMatch[1] : 'General';
+      if (!secStats[sec]) secStats[sec] = { total: 0, right: 0, wrong: 0 };
+      secStats[sec].total++;
+
+      const uAns = userAnswers[i];
+      const isAttempted = uAns !== undefined && uAns !== null && uAns !== -1;
+      const isCorrect = isAttempted && Number(uAns) === Number(item.ans);
+      if (isCorrect) secStats[sec].right++;
+      else if (isAttempted) secStats[sec].wrong++;
+
+      const border = !isAttempted ? '#94a3b8' : (isCorrect ? '#16a34a' : '#dc2626');
+      const status = !isAttempted ? 'Skipped' : (isCorrect ? 'Right' : 'Wrong');
+      const mediaHTML = buildQuestionMediaHTML(item);
+
+      reviewHTML += `
+        <div style="border-left:4px solid ${border}; background:#fff; color:#1e293b; padding:10px; margin-bottom:10px; border-radius:8px; box-shadow:0 1px 4px rgba(0,0,0,0.08);">
+          <div style="font-weight:700; font-size:13.5px; margin-bottom:6px; line-height:1.4;">${item.q} <span style="float:right; color:${border}; font-size:11.5px; font-weight:800;">(${status})</span></div>
+          ${mediaHTML}
+          <div style="font-size:12.5px; color:#334155;">Aapka Jawab: <b>${isAttempted ? item.opts[uAns] : 'Nahi diya'}</b></div>
+          <div style="font-size:12.5px; color:#16a34a;">Sahi Jawab: <b>${item.opts[item.ans]}</b></div>
+        </div>`;
+    });
+
+    let secHTML = '<div style="margin-top:16px; background:#f8fafc; color:#1e293b; padding:12px; border-radius:12px; border:1px solid #e2e8f0; text-align:left;"><h4 style="margin:0 0 8px 0; color:#0f2c7a; font-size:14px;">📊 Section-wise Performance</h4>';
+    for (let s in secStats) {
+      secHTML += `<div style="font-size:12.5px; margin-bottom:4px;"><b>${s}:</b> Right ${secStats[s].right} / ${secStats[s].total} (Wrong: ${secStats[s].wrong})</div>`;
+    }
+    secHTML += '</div>';
+    return secHTML + reviewHTML + '</div>';
+  };
+
+  // Admin Gallery Image Helper for Diagrams
+  const quizWrap = document.getElementById("quizInputWrap");
+  if (quizWrap && !document.getElementById("vpDiagramHelperBox")) {
+    const helperDiv = document.createElement("div");
+    helperDiv.id = "vpDiagramHelperBox";
+    helperDiv.style.cssText = "background:#eff6ff;border:1px dashed #3b82f6;border-radius:12px;padding:9px;margin-bottom:10px;";
+    helperDiv.innerHTML = `
+      <div style="font-size:11.5px;font-weight:800;color:#0f2c7a;margin-bottom:4px;">🖼️ Question Diagram / Photo Helper</div>
+      <div style="font-size:10.5px;color:#475569;margin-bottom:6px;">Reasoning/Science diagram gallery se chunein — automatically JSON me add ho jayega:</div>
+      <input type="file" accept="image/*" id="vpQuizImgPicker" style="font-size:11px;width:100%;">
+    `;
+    quizWrap.insertBefore(helperDiv, document.getElementById("addJson"));
+
+    document.getElementById("vpQuizImgPicker").addEventListener("change", function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement("canvas");
+          const maxW = 550;
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.78);
+
+          const jsonBox = document.getElementById("addJson");
+          let arr = [];
+          try { arr = JSON.parse(jsonBox.value.trim() || "[]"); } catch (err) { arr = []; }
+          if (!Array.isArray(arr)) arr = [];
+          arr.push({
+            q: "[Reasoning] Diye gaye chitra ko dhyan se dekhein aur sahi uttar chunein:",
+            img: compressedDataUrl,
+            opts: ["Option A", "Option B", "Option C", "Option D"],
+            ans: 0
+          });
+          jsonBox.value = JSON.stringify(arr, null, 2);
+          alert("✅ Diagram ke saath question JSON box me jud gaya hai! Bas text aur options edit kar lein.");
+          e.target.value = "";
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // =========================================================================
+  // 2. ISOLATED PAID FOLDER PACK (1st FREE + ONLY THAT FOLDER UNLOCKS)
+  // =========================================================================
+  let pendingUnlockFolderId = null;
+
+  window.unlockWholeFolder = function (examId) {
+    const exam = db.exams.find(e => e.id === examId);
+    if (!exam) return;
+    if (!userProfile || !userProfile.phone) {
+      alert("🔒 Folder Pack kharidne ke liye pehle apna Account Register ya Login karein!");
+      openAccountView();
+      return;
+    }
+    pendingUnlockFolderId = examId;
+    pendingUnlockItem = null;
+    const packPrice = Number(exam.packPrice) || 49;
+    document.getElementById("unlockDesc").innerHTML =
+      `<b>"${exam.name}" Complete Folder Pack</b> unlock karne par <b>sirf isi folder</b> ke saare Mock Tests & Files khul jayenge (baaki folders alag rahenge).`;
+    document.getElementById("unlockPriceText").innerText = "₹" + packPrice;
+    openModalWithHistory("unlockModal");
+  };
+
+  window.renderPaidItems = function () {
+    const exam = db.exams.find(e => e.id === selectedExamId);
+    const items = db.items.filter(i => i.cat === "paid" && i.examId === selectedExamId);
+    const box = document.getElementById("paidExamContent");
+
+    if (!items.length) {
+      box.innerHTML = `
+        <div class="empty-box" style="border-color:#f59e0b;background:#fffbeb;">
+          <span class="badge-up">⏳ UPCOMING</span>
+          <h4 style="color:#0f2c7a;margin:10px 0 4px;">${exam ? exam.name : "Exam"} Folder</h4>
+          <p>Admin dwara is folder ke mock tests aur notes jald hi update kiye jayenge.</p>
+        </div>`;
+      return;
+    }
+
+    const folderKey = "FOLDER_" + selectedExamId;
+    const isFolderUnlocked = db.unlockedIds.includes(folderKey);
+    const packPrice = Number(exam?.packPrice) || 49;
+
+    const topPackBanner = isFolderUnlocked
+      ? `<div class="card-3d" style="padding:12px 14px;margin-bottom:12px;background:#dcfce7;border:1.5px solid #16a34a;color:#14532d;font-size:12.5px;font-weight:800;">
+           ✅ ${exam.name} Folder Unlocked! Is folder ke saare ${items.length} mocks/files aapke liye khule hain.
+         </div>`
+      : `<div class="folder-pack-banner">
+           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+             <div>
+               <span style="background:#fde047;color:#091d54;font-size:10px;font-weight:900;padding:2px 8px;border-radius:8px;">📁 FOLDER PACK • 1st FREE</span>
+               <div style="font-size:15px;font-weight:800;margin-top:5px;">${exam.name} Full Series (${items.length} Sets)</div>
+               <div style="font-size:11px;color:#e2e8f0;margin-top:2px;">1st Test Free hai • Kharidne par sirf isi folder ke saare tests khulenge</div>
+             </div>
+             <button class="btn-3d" onclick="unlockWholeFolder('${exam.id}')" style="padding:10px 13px;background:#fde047;color:#091d54;font-size:12px;white-space:nowrap;">
+               🔓 Unlock<br>₹${packPrice}
+             </button>
+           </div>
+         </div>`;
+
+    const listHTML = items.map((item, idx) => {
+      const isFirstFree = (idx === 0) || (Number(item.price) === 0);
+      const isUnlocked = isFirstFree || isFolderUnlocked || db.unlockedIds.includes(item.id);
+      const badge = isFirstFree
+        ? `<span class="badge-free">1st FREE DEMO</span>`
+        : (isUnlocked ? `<span class="badge-free">FOLDER UNLOCKED</span>` : `<span class="badge-paid">🔒 Folder Pack</span>`);
+
+      return `
+        <div class="card-3d item-row">
+          <div>
+            ${badge}
+            <div style="font-weight:800;font-size:14px;color:#0f172a;margin-top:4px;">${item.title}</div>
+            <div style="font-size:11px;color:#64748b;margin-top:2px;">${item.type === 'quiz' ? `⏱️ ${item.time || 60} Min • ${item.questions?.length || 0} Qs` : '📄 PDF / Study Material'}</div>
+          </div>
+          <button class="btn-3d" onclick="handleItemClick('${item.id}', ${!isUnlocked})" style="padding:9px 14px;background:${!isUnlocked ? '#f59e0b' : '#0f2c7a'};color:${!isUnlocked ? '#091d54' : '#fff'};font-size:12px;">
+            ${!isUnlocked ? 'Unlock Pack' : 'Open ➔'}
+          </button>
+        </div>`;
+    }).join("");
+
+    box.innerHTML = topPackBanner + listHTML;
+  };
+
+  const oldHandleItemClick = window.handleItemClick;
+  window.handleItemClick = function (id, isLocked) {
+    const item = db.items.find(i => i.id === id);
+    if (!item) return;
+    if (item.cat === "swipe") {
+      openSwipeSection(item.examId || "all", item.id);
+      return;
+    }
+    if (isLocked && item.cat === "paid" && item.examId) {
+      unlockWholeFolder(item.examId);
+      return;
+    }
+    pendingUnlockFolderId = null;
+    oldHandleItemClick(id, isLocked);
+  };
+
+  const oldPayWithRazorpay = window.payWithRazorpay;
+  window.payWithRazorpay = function () {
+    if (pendingUnlockFolderId) {
+      if (!userProfile || !userProfile.phone) {
+        closeModal("unlockModal");
+        alert("Pehle apna Account Register ya Login karein!");
+        openAccountView();
+        return;
+      }
+      const exam = db.exams.find(e => e.id === pendingUnlockFolderId);
+      const amount = Number(exam?.packPrice) || 49;
+      const title = encodeURIComponent((exam?.name || "Folder") + " Pack");
+      window.location.href = `upi://pay?pa=paytm.s4zxgl3@pty&pn=VictoryPath&am=${amount}&cu=INR&tn=${title}`;
+      return;
+    }
+    oldPayWithRazorpay();
+  };
+
+  const oldVerifyManualCode = window.verifyManualCode;
+  window.verifyManualCode = function () {
+    if (pendingUnlockFolderId) {
+      if (!userProfile || !userProfile.phone) {
+        closeModal("unlockModal");
+        alert("Code dalne se pehle apna Account Register ya Login karein!");
+        openAccountView();
+        return;
+      }
+      const code = document.getElementById("unlockCodeInput").value.trim();
+      if (!code) return alert("Code dalein!");
+      const exam = db.exams.find(e => e.id === pendingUnlockFolderId);
+      const folderCode = (exam?.packCode || "").trim();
+
+      if (code === db.settings.masterCode || (folderCode && code.toLowerCase() === folderCode.toLowerCase())) {
+        const folderKey = "FOLDER_" + pendingUnlockFolderId;
+        if (!db.unlockedIds.includes(folderKey)) {
+          db.unlockedIds.push(folderKey);
+        }
+        userProfile.unlockedIds = [...new Set(db.unlockedIds)];
+        localStorage.setItem("vp_user_profile", JSON.stringify(userProfile));
+        if (window.vpCloud) window.vpCloud.saveUser(userProfile);
+
+        saveDB();
+        closeModal("unlockModal");
+        document.getElementById("unlockCodeInput").value = "";
+        alert(`✅ Verified! Sirf "${exam?.name}" folder ke saare tests unlock ho gaye hain.`);
+        if (document.getElementById("paidView").style.display === "block") renderPaidItems();
+      } else {
+        alert("❌ Galat code! Is folder ke sahi Unlock Code ke liye Telegram par message karein.");
+      }
+      return;
+    }
+    oldVerifyManualCode();
+  };
+
+  window.addExamTab = function () {
+    const name = document.getElementById("newExamName").value.trim();
+    if (!name) return;
+    const pPrice = prompt(`"${name}" Folder Pack ka Price (₹) likhein (e.g. 49 ya 99):`, "49");
+    const pCode = prompt(`"${name}" Folder ka alag Unlock Code likhein (e.g. VP-GROUPC) ya khali chhodein:`, "");
+    db.exams.push({
+      id: "ex_" + Date.now(),
+      name,
+      upcoming: true,
+      packPrice: Number(pPrice) || 49,
+      packCode: (pCode || "").trim()
+    });
+    document.getElementById("newExamName").value = "";
+    saveDB("Naya Paid Folder: " + name);
+    refreshAdminLists();
+  };
+
+  window.editFolderPackSettings = function (id) {
+    const ex = db.exams.find(e => e.id === id);
+    if (!ex) return;
+    const newPrice = prompt(`"${ex.name}" Folder ka naya Price (₹) dalein:`, ex.packPrice || 49);
+    if (newPrice === null) return;
+    const newCode = prompt(`"${ex.name}" Folder ka Unlock Code dalein (e.g. VP-GROUPC):`, ex.packCode || "");
+    if (newCode === null) return;
+    ex.packPrice = Number(newPrice) || 49;
+    ex.packCode = newCode.trim();
+    saveDB();
+    refreshAdminLists();
+    alert("✅ Folder Pack Price & Code updated!");
+  };
+
+  const prevRefreshAdmin = window.refreshAdminLists;
+  window.refreshAdminLists = function () {
+    if (typeof prevRefreshAdmin === "function") prevRefreshAdmin();
+    const list = document.getElementById("admExamList");
+    if (list) {
+      list.innerHTML = db.exams.map(e => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#f8fafc;border-radius:10px;margin-bottom:6px;font-size:12px;">
+          <div>
+            <b>${e.name}</b>
+            <div style="font-size:10.5px;color:#0f2c7a;">Pack: ₹${e.packPrice || 49} ${e.packCode ? '• Code: ' + e.packCode : ''}</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button onclick="editFolderPackSettings('${e.id}')" style="color:#1d4ed8;border:none;background:none;font-weight:800;cursor:pointer;">Edit ₹</button>
+            <button onclick="deleteExamTab('${e.id}')" style="color:#dc2626;border:none;background:none;font-weight:800;cursor:pointer;">Delete</button>
+          </div>
+        </div>`).join("");
+    }
+  };
+
+  // =========================================================================
+  // 3. STATEMENT SWIPE CARDS (NO DEMO QUESTIONS + FULL END ANALYSIS)
+  // =========================================================================
+  const paidCardEl = document.querySelector(".paid-card");
+  if (paidCardEl && paidCardEl.parentElement && !document.getElementById("vpSwipeHomeSection")) {
+    const swipeSec = document.createElement("div");
+    swipeSec.id = "vpSwipeHomeSection";
+    swipeSec.className = "section";
+    swipeSec.innerHTML = `
+      <div class="swipe-home-card" onclick="openSwipeSection()">
+        <div>
+          <span style="background:rgba(255,255,255,0.2);font-size:10px;font-weight:800;padding:3px 8px;border-radius:8px;display:inline-block;margin-bottom:5px;">🃏 STATEMENT CHALLENGE • SWIPE</span>
+          <div style="font-size:15.5px;font-weight:800;color:#ffffff;">Right / Left Statement Swipe Cards</div>
+          <div style="font-size:11.5px;color:#ccfbf1;margin-top:2px;">Swipe Right (Sahi ✓) ya Left (Galat ✕) • Section-wise Practice</div>
+        </div>
+        <div style="font-size:26px;background:rgba(255,255,255,0.18);padding:10px;border-radius:14px;">👈👉</div>
+      </div>
+    `;
+    paidCardEl.parentElement.insertAdjacentElement("afterend", swipeSec);
+  }
+
+  const drawerLinks = document.querySelector(".drawer-links");
+  if (drawerLinks && !document.getElementById("vpDrawerSwipeItem")) {
+    const dItem = document.createElement("div");
+    dItem.id = "vpDrawerSwipeItem";
+    dItem.className = "d-item";
+    dItem.innerHTML = "🃏 Statement Swipe Cards (Sahi/Galat)";
+    dItem.onclick = function () { toggleDrawer(false); openSwipeSection(); };
+    drawerLinks.insertBefore(dItem, drawerLinks.children[3] || null);
+  }
+
+  const addCatEl = document.getElementById("addCat");
+  if (addCatEl && !addCatEl.querySelector('option[value="swipe"]')) {
+    const opt = document.createElement("option");
+    opt.value = "swipe";
+    opt.text = "🃏 Statement Swipe Cards (Right / Left)";
+    addCatEl.insertBefore(opt, addCatEl.children[1] || null);
+  }
+
+  const oldToggleExamSelect = window.toggleExamSelect;
+  window.toggleExamSelect = function () {
+    const cat = document.getElementById("addCat").value;
+    if (cat === "swipe") {
+      const wrap = document.getElementById("examSelectWrap");
+      const sel = document.getElementById("addExamId");
+      const lbl = document.getElementById("subSelectLabel");
+      wrap.style.display = "block";
+      lbl.innerText = "Select Swipe Card Section";
+      const subs = (db.subjects || DEFAULT_DB.subjects).filter(s => s.id !== "all");
+      sel.innerHTML = subs.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+
+      document.getElementById("addType").value = "quiz";
+      document.getElementById("quizInputWrap").style.display = "block";
+      document.getElementById("linkInputWrap").style.display = "none";
+      document.getElementById("addJson").placeholder = '[{"q":"आपका कथन यहाँ लिखें","ans":true,"exp":"सही व्याख्या यहाँ लिखें"}]';
+      return;
+    }
+    document.getElementById("addJson").placeholder = '[{"q":"उत्तराखंड कब बना?","opts":["1999","2000","2001","2002"],"ans":1}]';
+    if (typeof oldToggleExamSelect === "function") oldToggleExamSelect();
+  };
+
+  const oldSaveNewItem = window.saveNewItem;
+  window.saveNewItem = function () {
+    const cat = document.getElementById("addCat").value;
+    if (cat === "swipe") {
+      document.getElementById("addType").value = "quiz";
+    }
+    oldSaveNewItem();
+    if (document.getElementById("addTitle").value === "") {
+      document.getElementById("addJson").value = "";
+    }
+  };
+
+  const oldHideAllViews = window.hideAllViews;
+  window.hideAllViews = function () {
+    if (typeof oldHideAllViews === "function") oldHideAllViews();
+    const sv = document.getElementById("swipeView");
+    if (sv) sv.style.display = "none";
+  };
+
+  let selectedSwipeSec = "all";
+  let selectedSwipeDeckIdx = 0;
+  let swipeCardsList = [];
+  let swipeIdx = 0;
+  let swipeScore = 0;
+  let swipeStreak = 0;
+  let swipeHistory = [];
+  let isSwipeLocked = false;
+
+  window.openSwipeSection = function (forceSecId, forceItemId) {
+    pushNavHistory("swipe");
+    currentOpenCat = null;
+    hideAllViews();
+    document.getElementById("swipeView").style.display = "block";
+    setActiveNav("");
+    selectedSwipeSec = forceSecId || "all";
+    selectedSwipeDeckIdx = 0;
+    renderSwipeSectionTabs(forceItemId);
+  };
+
+  window.selectSwipeSecTab = function (secId) {
+    selectedSwipeSec = secId;
+    selectedSwipeDeckIdx = 0;
+    renderSwipeSectionTabs();
+  };
+
+  window.selectSwipeDeck = function (idx) {
+    selectedSwipeDeckIdx = Number(idx) || 0;
+    loadActiveSwipeDeck();
+  };
+
+  window.restartSwipeDeck = function () {
+    loadActiveSwipeDeck();
+  };
+
+  function renderSwipeSectionTabs(forceItemId) {
+    const subs = db.subjects || DEFAULT_DB.subjects;
+    document.getElementById("swipeSectionTabs").innerHTML = subs.map(s => `
+      <button class="exam-tab ${s.id === selectedSwipeSec ? 'active' : ''}" onclick="selectSwipeSecTab('${s.id}')">${s.name}</button>
+    `).join("");
+    loadActiveSwipeDeck(forceItemId);
+  }
+
+  function normalizeSwipeBool(val) {
+    if (typeof val === "boolean") return val;
+    const s = String(val).trim().toLowerCase();
+    return (s === "true" || s === "1" || s === "sahi" || s === "right" || s === "yes");
+  }
+
+  function loadActiveSwipeDeck(forceItemId) {
+    let decks = db.items.filter(i => i.cat === "swipe" && Array.isArray(i.questions) && i.questions.length > 0);
+    if (selectedSwipeSec !== "all") {
+      decks = decks.filter(i => i.examId === selectedSwipeSec);
+    }
+
+    if (forceItemId) {
+      const foundIdx = decks.findIndex(d => d.id === forceItemId);
+      if (foundIdx >= 0) selectedSwipeDeckIdx = foundIdx;
+    }
+
+    const deckSelWrap = document.getElementById("swipeDeckSelector");
+
+    // Agar is section me koi set upload nahi hua hai to koi galat/demo question nahi dikhega
+    if (!decks.length) {
+      deckSelWrap.innerHTML = "";
+      swipeCardsList = [];
+      swipeIdx = 0;
+      swipeScore = 0;
+      swipeStreak = 0;
+      swipeHistory = [];
+      updateSwipeScorePill();
+      document.getElementById("swipeArenaWrap").innerHTML = `
+        <div class="empty-box" style="margin-top:10px;">
+          📭 Is section mein abhi koi Statement Swipe set upload nahi hua hai.<br>
+          <b>Admin Panel (+ Add Content → Statement Swipe Cards) se apne questions jodein!</b>
+        </div>`;
+      return;
+    }
+
+    if (decks.length > 1) {
+      deckSelWrap.innerHTML = `
+        <select class="inp" style="margin:0;font-weight:700;color:#0f2c7a;" onchange="selectSwipeDeck(this.value)">
+          ${decks.map((d, idx) => `<option value="${idx}" ${idx === selectedSwipeDeckIdx ? 'selected' : ''}>📚 Set ${idx + 1}: ${d.title} (${d.questions.length} Cards)</option>`).join("")}
+        </select>`;
+    } else {
+      deckSelWrap.innerHTML = `<div style="font-size:12px;font-weight:800;color:#047857;padding:4px 2px;">📚 ${decks[0].title} (${decks[0].questions.length} Statements)</div>`;
+    }
+
+    const rawCards = decks[selectedSwipeDeckIdx]?.questions || decks[0].questions;
+    swipeCardsList = rawCards.map(c => ({
+      q: c.q,
+      img: c.img || c.image || c.diagram || "",
+      ans: normalizeSwipeBool(c.ans),
+      exp: c.exp || c.explanation || ""
+    }));
+    swipeIdx = 0;
+    swipeScore = 0;
+    swipeStreak = 0;
+    swipeHistory = [];
+    isSwipeLocked = false;
+    updateSwipeScorePill();
+    renderCurrentSwipeCard();
+  }
+
+  function updateSwipeScorePill() {
+    document.getElementById("swipeScorePill").innerText = `Score: ${swipeScore}/${swipeCardsList.length} ${swipeStreak >= 2 ? '🔥' + swipeStreak : ''}`;
+  }
+
+  function renderCurrentSwipeCard() {
+    const wrap = document.getElementById("swipeArenaWrap");
+
+    // LAST ME FULL ANALYSIS REPORT
+    if (swipeIdx >= swipeCardsList.length) {
+      const total = swipeCardsList.length;
+      const wrongCount = total - swipeScore;
+      const accuracy = total > 0 ? Math.round((swipeScore / total) * 100) : 0;
+
+      const analysisListHTML = swipeHistory.map((h, idx) => {
+        const border = h.isCorrect ? "#16a34a" : "#dc2626";
+        const statusText = h.isCorrect ? "Right ✓" : "Wrong ✕";
+        const userText = h.userChoice ? "Sahi (True) 👉" : "Galat (False) 👈";
+        const ansText = h.ans ? "Sahi (True)" : "Galat (False)";
+        const mediaHTML = buildQuestionMediaHTML(h);
+
+        return `
+          <div style="border-left:4px solid ${border};background:#fff;color:#1e293b;padding:11px;margin-bottom:10px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,0.07);text-align:left;">
+            <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;line-height:1.45;">
+              Q${idx + 1}. ${h.q}
+              <span style="float:right;color:${border};font-size:11.5px;font-weight:800;margin-left:6px;">(${statusText})</span>
+            </div>
+            ${mediaHTML}
+            <div style="font-size:12.5px;color:#334155;">Aapka Swipe: <b style="color:${border};">${userText}</b></div>
+            <div style="font-size:12.5px;color:#16a34a;">Sahi Jawab: <b>${ansText}</b></div>
+            ${h.exp ? `<div style="font-size:12px;color:#475569;background:#f8fafc;padding:6px 8px;border-radius:8px;margin-top:6px;border:1px solid #e2e8f0;">💡 <b>Vyakhya:</b> ${h.exp}</div>` : ""}
+          </div>`;
+      }).join("");
+
+      wrap.innerHTML = `
+        <div class="card-3d" style="padding:20px 16px;text-align:center;">
+          <div style="font-size:44px;">🏆</div>
+          <h3 style="color:#0f2c7a;margin:6px 0 2px;">Swipe Round Complete!</h3>
           <div style="font-size:24px;font-weight:900;color:#16a34a;margin:6px 0;">Score: ${swipeScore} / ${total}</div>
           <div style="font-size:12.5px;font-weight:700;color:#475569;margin-bottom:14px;">
             ✅ Right: ${swipeScore} &nbsp;|&nbsp; ❌ Wrong: ${wrongCount} &nbsp;|&nbsp; 🎯 Accuracy: ${accuracy}%
@@ -2891,9 +3508,8 @@ renderAll();
     }, card.exp ? 1200 : 600);
   };
 })();
-
 </script>
-<!-- ==================== END OF 3-IN-1 UPGRADE BLOCK ==================== -->
+<!-- ==================== END OF FINAL 3-IN-1 UPGRADE BLOCK ==================== -->
   
 </body>
 </html>

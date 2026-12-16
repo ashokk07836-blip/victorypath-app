@@ -2301,12 +2301,7 @@ renderAll();
   // =========================================================================
   // FEATURE 3: STATEMENT SWIPE CARDS (ALAG BLOCK + SECTIONS + RIGHT/LEFT SWIPE)
   // =========================================================================
-  const DEMO_SWIPE_CARDS = [
-    { q: "उत्तराखंड राज्य का गठन 9 नवंबर 2000 को भारत के 27वें राज्य के रूप में हुआ था।", ans: true, exp: "सही! 9 नवंबर 2000 को उत्तर प्रदेश से अलग होकर उत्तराखंड बना।" },
-    { q: "टिहरी बांध अलकनंदा नदी पर बनाया गया है।", ans: false, exp: "गलत! टिहरी बांध भागीरथी और भिलंगना नदी के संगम पर स्थित है।" },
-    { q: "मनुष्य के हृदय में कुल 4 कक्ष (Chambers) होते हैं।", ans: true, exp: "सही! दो आलिंद (Atria) और दो निलय (Ventricles) होते हैं।" },
-    { q: "उत्तराखंड का राज्य वृक्ष 'बुरांश' (Rhododendron) है।", ans: true, exp: "सही! बुरांश को उत्तराखंड का राज्य वृक्ष घोषित किया गया है।" }
-  ];
+  
 
   // Inject Swipe Block on Home Screen & Side Drawer
   const paidCardEl = document.querySelector(".paid-card");
@@ -2564,6 +2559,275 @@ renderAll();
       } else if (dx < -75) {
         triggerSwipeChoice(false);
       } else {
+  // Swipe State & Engine (No Demo Questions + Full End Analysis)
+  let selectedSwipeSec = "all";
+  let selectedSwipeDeckIdx = 0;
+  let swipeCardsList = [];
+  let swipeIdx = 0;
+  let swipeScore = 0;
+  let swipeStreak = 0;
+  let swipeHistory = [];
+  let isSwipeLocked = false;
+
+  // Search ya List se Swipe Set kholne ke liye
+  const prevHandleClickForSwipe = window.handleItemClick;
+  window.handleItemClick = function (id, isLocked) {
+    const item = db.items.find(i => i.id === id);
+    if (item && item.cat === "swipe") {
+      openSwipeSection(item.examId || "all", item.id);
+      return;
+    }
+    if (typeof prevHandleClickForSwipe === "function") prevHandleClickForSwipe(id, isLocked);
+  };
+
+  // Admin se Swipe Set save karte waqt auto-quiz mode set karne ke liye
+  const prevSaveNewItemForSwipe = window.saveNewItem;
+  window.saveNewItem = function () {
+    if (document.getElementById("addCat").value === "swipe") {
+      document.getElementById("addType").value = "quiz";
+    }
+    if (typeof prevSaveNewItemForSwipe === "function") prevSaveNewItemForSwipe();
+    if (document.getElementById("addTitle").value === "") {
+      document.getElementById("addJson").value = "";
+    }
+  };
+
+  window.openSwipeSection = function (forceSecId, forceItemId) {
+    pushNavHistory("swipe");
+    currentOpenCat = null;
+    hideAllViews();
+    document.getElementById("swipeView").style.display = "block";
+    setActiveNav("");
+    selectedSwipeSec = forceSecId || "all";
+    selectedSwipeDeckIdx = 0;
+    renderSwipeSectionTabs(forceItemId);
+  };
+
+  window.selectSwipeSecTab = function (secId) {
+    selectedSwipeSec = secId;
+    selectedSwipeDeckIdx = 0;
+    renderSwipeSectionTabs();
+  };
+
+  window.selectSwipeDeck = function (idx) {
+    selectedSwipeDeckIdx = Number(idx) || 0;
+    loadActiveSwipeDeck();
+  };
+
+  window.restartSwipeDeck = function () {
+    loadActiveSwipeDeck();
+  };
+
+  function renderSwipeSectionTabs(forceItemId) {
+    const subs = db.subjects || DEFAULT_DB.subjects;
+    document.getElementById("swipeSectionTabs").innerHTML = subs.map(s => `
+      <button class="exam-tab ${s.id === selectedSwipeSec ? 'active' : ''}" onclick="selectSwipeSecTab('${s.id}')">${s.name}</button>
+    `).join("");
+    loadActiveSwipeDeck(forceItemId);
+  }
+
+  function normalizeSwipeBool(val) {
+    if (typeof val === "boolean") return val;
+    const s = String(val).trim().toLowerCase();
+    return (s === "true" || s === "1" || s === "sahi" || s === "right" || s === "yes");
+  }
+
+  function loadActiveSwipeDeck(forceItemId) {
+    let decks = db.items.filter(i => i.cat === "swipe" && Array.isArray(i.questions) && i.questions.length > 0);
+    if (selectedSwipeSec !== "all") {
+      decks = decks.filter(i => i.examId === selectedSwipeSec);
+    }
+
+    if (forceItemId) {
+      const foundIdx = decks.findIndex(d => d.id === forceItemId);
+      if (foundIdx >= 0) selectedSwipeDeckIdx = foundIdx;
+    }
+
+    const deckSelWrap = document.getElementById("swipeDeckSelector");
+
+    if (!decks.length) {
+      deckSelWrap.innerHTML = "";
+      swipeCardsList = [];
+      swipeIdx = 0;
+      swipeScore = 0;
+      swipeStreak = 0;
+      swipeHistory = [];
+      updateSwipeScorePill();
+      document.getElementById("swipeArenaWrap").innerHTML = `
+        <div class="empty-box" style="margin-top:10px;">
+          📭 Is section mein abhi koi Statement Swipe set upload nahi hua hai.<br>
+          <b>Admin Panel (+ Add Content → Statement Swipe Cards) se apne questions jodein!</b>
+        </div>`;
+      return;
+    }
+
+    if (decks.length > 1) {
+      deckSelWrap.innerHTML = `
+        <select class="inp" style="margin:0;font-weight:700;color:#0f2c7a;" onchange="selectSwipeDeck(this.value)">
+          ${decks.map((d, idx) => `<option value="${idx}" ${idx === selectedSwipeDeckIdx ? 'selected' : ''}>📚 Set ${idx + 1}: ${d.title} (${d.questions.length} Cards)</option>`).join("")}
+        </select>`;
+    } else {
+      deckSelWrap.innerHTML = `<div style="font-size:12px;font-weight:800;color:#047857;padding:4px 2px;">📚 ${decks[0].title} (${decks[0].questions.length} Statements)</div>`;
+    }
+
+    const rawCards = decks[selectedSwipeDeckIdx]?.questions || decks[0].questions;
+    swipeCardsList = rawCards.map(c => ({
+      q: c.q,
+      img: c.img || c.image || c.diagram || "",
+      ans: normalizeSwipeBool(c.ans),
+      exp: c.exp || c.explanation || ""
+    }));
+    swipeIdx = 0;
+    swipeScore = 0;
+    swipeStreak = 0;
+    swipeHistory = [];
+    isSwipeLocked = false;
+    updateSwipeScorePill();
+    renderCurrentSwipeCard();
+  }
+
+  function updateSwipeScorePill() {
+    document.getElementById("swipeScorePill").innerText = `Score: ${swipeScore}/${swipeCardsList.length} ${swipeStreak >= 2 ? '🔥' + swipeStreak : ''}`;
+  }
+
+  function renderCurrentSwipeCard() {
+    const wrap = document.getElementById("swipeArenaWrap");
+
+    // Round khatam hone par Full Analysis Report
+    if (swipeIdx >= swipeCardsList.length) {
+      const total = swipeCardsList.length;
+      const wrongCount = total - swipeScore;
+      const accuracy = total > 0 ? Math.round((swipeScore / total) * 100) : 0;
+
+      const analysisListHTML = swipeHistory.map((h, idx) => {
+        const border = h.isCorrect ? "#16a34a" : "#dc2626";
+        const statusText = h.isCorrect ? "Right ✓" : "Wrong ✕";
+        const userText = h.userChoice ? "Sahi (True) 👉" : "Galat (False) 👈";
+        const ansText = h.ans ? "Sahi (True)" : "Galat (False)";
+        const mediaHTML = buildQuestionMediaHTML(h);
+
+        return `
+          <div style="border-left:4px solid ${border};background:#fff;color:#1e293b;padding:11px;margin-bottom:10px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,0.07);text-align:left;">
+            <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;line-height:1.45;">
+              Q${idx + 1}. ${h.q}
+              <span style="float:right;color:${border};font-size:11.5px;font-weight:800;margin-left:6px;">(${statusText})</span>
+            </div>
+            ${mediaHTML}
+            <div style="font-size:12.5px;color:#334155;">Aapka Swipe: <b style="color:${border};">${userText}</b></div>
+            <div style="font-size:12.5px;color:#16a34a;">Sahi Jawab: <b>${ansText}</b></div>
+            ${h.exp ? `<div style="font-size:12px;color:#475569;background:#f8fafc;padding:6px 8px;border-radius:8px;margin-top:6px;border:1px solid #e2e8f0;">💡 <b>Vyakhya:</b> ${h.exp}</div>` : ""}
+          </div>`;
+      }).join("");
+
+      wrap.innerHTML = `
+        <div class="card-3d" style="padding:20px 16px;text-align:center;">
+          <div style="font-size:44px;">🏆</div>
+          <h3 style="color:#0f2c7a;margin:6px 0 2px;">Swipe Round Complete!</h3>
+          <div style="font-size:24px;font-weight:900;color:#16a34a;margin:6px 0;">Score: ${swipeScore} / ${total}</div>
+          <div style="font-size:12.5px;font-weight:700;color:#475569;margin-bottom:14px;">
+            ✅ Right: ${swipeScore} &nbsp;|&nbsp; ❌ Wrong: ${wrongCount} &nbsp;|&nbsp; 🎯 Accuracy: ${accuracy}%
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;">
+            <button class="btn-3d" onclick="restartSwipeDeck()" style="padding:10px 18px;background:#0f2c7a;color:#fde047;">🔄 Play Again</button>
+            <button class="btn-3d" onclick="goHome()" style="padding:10px 18px;background:#e2e8f0;color:#1e293b;">🏠 Home</button>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;text-align:left;">
+          <h4 style="color:#0f2c7a;font-size:14.5px;font-weight:800;margin-bottom:10px;">📊 Statement-wise Full Analysis</h4>
+          ${analysisListHTML}
+        </div>`;
+      return;
+    }
+
+    const card = swipeCardsList[swipeIdx];
+    const mediaHTML = buildQuestionMediaHTML(card);
+
+    wrap.innerHTML = `
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px;">
+        <span>Statement ${swipeIdx + 1} of ${swipeCardsList.length}</span>
+        <span>👈 Left: Galat &nbsp;|&nbsp; Right: Sahi 👉</span>
+      </div>
+
+      <div class="swipe-arena">
+        <div class="swipe-card" id="activeSwipeCard">
+          <div class="swipe-stamp stamp-right" id="stampRight">✅ SAHI</div>
+          <div class="swipe-stamp stamp-left" id="stampLeft">❌ GALAT</div>
+
+          <div style="margin-top:18px;">
+            <span style="background:#eff6ff;color:#1d4ed8;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:8px;">KATHAN / STATEMENT</span>
+            <div style="font-size:16.5px;font-weight:800;color:#0f172a;line-height:1.48;margin-top:12px;">
+              "${card.q}"
+            </div>
+            ${mediaHTML}
+          </div>
+
+          <div id="swipeFeedbackBanner" style="display:none;margin-top:12px;padding:10px 12px;border-radius:12px;font-size:12.5px;font-weight:700;"></div>
+
+          <div style="text-align:center;font-size:11px;color:#94a3b8;margin-top:12px;">
+            Card ko Left ya Right swipe karein (ya neeche button dabayein)
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:6px;">
+        <button class="btn-3d" onclick="triggerSwipeChoice(false)" style="flex:1;padding:13px;background:#dc2626;color:#fff;font-size:14px;">
+          👈 Galat (False)
+        </button>
+        <button class="btn-3d" onclick="triggerSwipeChoice(true)" style="flex:1;padding:13px;background:#16a34a;color:#fff;font-size:14px;">
+          Sahi (True) 👉
+        </button>
+      </div>
+    `;
+
+    attachSwipePhysics();
+  }
+
+  function attachSwipePhysics() {
+    const cardEl = document.getElementById("activeSwipeCard");
+    if (!cardEl) return;
+    const stampR = document.getElementById("stampRight");
+    const stampL = document.getElementById("stampLeft");
+
+    let startX = 0, startY = 0, dx = 0, dragging = false;
+
+    function onStart(x, y) {
+      if (isSwipeLocked) return;
+      startX = x; startY = y; dx = 0; dragging = true;
+      cardEl.classList.add("dragging");
+    }
+
+    function onMove(x, y, e) {
+      if (!dragging || isSwipeLocked) return;
+      dx = x - startX;
+      const dy = y - startY;
+      if (Math.abs(dx) > Math.abs(dy) && e && e.cancelable) e.preventDefault();
+
+      const rotate = dx * 0.06;
+      cardEl.style.transform = `translateX(${dx}px) rotate(${rotate}deg)`;
+
+      if (dx > 15) {
+        stampR.style.opacity = Math.min(1, dx / 85);
+        stampL.style.opacity = 0;
+      } else if (dx < -15) {
+        stampL.style.opacity = Math.min(1, Math.abs(dx) / 85);
+        stampR.style.opacity = 0;
+      } else {
+        stampR.style.opacity = 0;
+        stampL.style.opacity = 0;
+      }
+    }
+
+    function onEnd() {
+      if (!dragging || isSwipeLocked) return;
+      dragging = false;
+      cardEl.classList.remove("dragging");
+
+      if (dx > 75) {
+        triggerSwipeChoice(true);
+      } else if (dx < -75) {
+        triggerSwipeChoice(false);
+      } else {
         cardEl.style.transform = "translateX(0px) rotate(0deg)";
         stampR.style.opacity = 0;
         stampL.style.opacity = 0;
@@ -2591,6 +2855,14 @@ renderAll();
     } else {
       swipeStreak = 0;
     }
+    swipeHistory.push({
+      q: card.q,
+      img: card.img,
+      userChoice: userChoseTrue,
+      ans: card.ans,
+      isCorrect: isCorrect,
+      exp: card.exp
+    });
     updateSwipeScorePill();
 
     const cardEl = document.getElementById("activeSwipeCard");
@@ -2616,9 +2888,10 @@ renderAll();
         isSwipeLocked = false;
         renderCurrentSwipeCard();
       }, 240);
-    }, card.exp ? 1350 : 650);
+    }, card.exp ? 1200 : 600);
   };
 })();
+
 </script>
 <!-- ==================== END OF 3-IN-1 UPGRADE BLOCK ==================== -->
   

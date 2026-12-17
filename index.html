@@ -2987,7 +2987,169 @@ renderAll();
     }
   }, 400);
 })();
-    </script>
+    
+  <script>
+/* VictoryPath Clean Hang & Upload Fix (No JSON.parse Loop) */
+(function () {
+  if (window.__VP_CLEAN_UPLOAD_FIX__) return;
+  window.__VP_CLEAN_UPLOAD_FIX__ = true;
+
+  function toArraySafe(val) {
+    if (Array.isArray(val)) return val.filter(Boolean);
+    if (val && typeof val === "object") return Object.values(val).filter(Boolean);
+    return [];
+  }
+
+  function safeParseQuizJson(rawText) {
+    if (Array.isArray(rawText)) return rawText;
+    if (typeof rawText !== "string") return null;
+
+    let cleaned = rawText
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"');
+
+    if (!cleaned) return null;
+
+    // Direct parse first (fast & safe)
+    try {
+      const arr = JSON.parse(cleaned);
+      return Array.isArray(arr) ? arr : null;
+    } catch (_) {}
+
+    // Escape literal newlines inside quotes if pasted with line breaks
+    try {
+      let out = "";
+      let inStr = false;
+      let escaped = false;
+      for (let i = 0; i < cleaned.length; i++) {
+        const ch = cleaned[i];
+        if (escaped) {
+          out += ch;
+          escaped = false;
+          continue;
+        }
+        if (ch === "\\") {
+          out += ch;
+          escaped = true;
+          continue;
+        }
+        if (ch === '"') {
+          inStr = !inStr;
+          out += ch;
+          continue;
+        }
+        if (inStr && (ch === "\n" || ch === "\r")) {
+          out += " ";
+          continue;
+        }
+        out += ch;
+      }
+      const arr2 = JSON.parse(out);
+      return Array.isArray(arr2) ? arr2 : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Override saveNewItem cleanly so it never freezes the UI
+  window.saveNewItem = function () {
+    const publishBtn = document.querySelector('#admTab_content button[onclick*="saveNewItem"]');
+    const catEl = document.getElementById("addCat");
+    const examEl = document.getElementById("addExamId");
+    const titleEl = document.getElementById("addTitle");
+    const typeEl = document.getElementById("addType");
+    const priceEl = document.getElementById("addPrice");
+    const urlEl = document.getElementById("addUrl");
+    const timeEl = document.getElementById("addTime");
+    const jsonEl = document.getElementById("addJson");
+
+    const cat = catEl ? catEl.value : "mock";
+    const examId = examEl ? examEl.value : "";
+    const title = titleEl ? titleEl.value.trim() : "";
+    const type = (cat === "swipe") ? "quiz" : (typeEl ? typeEl.value : "link");
+    const price = Number(priceEl && priceEl.value) || 0;
+
+    if (!title) {
+      alert("Title zaroori hai!");
+      return;
+    }
+
+    const newItem = {
+      id: "item_" + Date.now(),
+      cat,
+      examId,
+      title,
+      type,
+      price
+    };
+
+    if (type === "quiz") {
+      const parsedQs = safeParseQuizJson(jsonEl ? jsonEl.value : "");
+      if (!Array.isArray(parsedQs) || parsedQs.length === 0) {
+        alert("Questions JSON format sahi nahi hai! Kripya valid JSON array dalein.");
+        return;
+      }
+      newItem.questions = parsedQs;
+      newItem.time = Number(timeEl && timeEl.value) || 60;
+    } else {
+      newItem.url = urlEl ? urlEl.value.trim() : "";
+    }
+
+    if (publishBtn) {
+      publishBtn.disabled = true;
+      publishBtn.innerText = "Publishing...";
+    }
+
+    // Update local DB immediately
+    if (!Array.isArray(db.items)) db.items = toArraySafe(db.items);
+    db.items.push(newItem);
+    db.lastNotice = "Naya test / material: " + title;
+    db.lastUpdatedAt = Date.now();
+    localStorage.setItem("vp_pro_db", JSON.stringify(db));
+
+    if (typeof refreshAdminLists === "function") refreshAdminLists();
+    if (typeof renderAll === "function") renderAll();
+
+    if (titleEl) titleEl.value = "";
+    if (priceEl) priceEl.value = "0";
+    if (type === "quiz" && jsonEl) jsonEl.value = "";
+
+    // Push to Firebase Cloud safely
+    const finishPublish = (cloudOk) => {
+      if (publishBtn) {
+        publishBtn.disabled = false;
+        publishBtn.innerText = "Save & Publish Live";
+      }
+      if (cloudOk) {
+        alert("✅ Published Live to All Phones!");
+      } else {
+        alert("⚠️ Local mein save ho gaya, par Cloud sync mein dikkat aayi. Internet ya Firebase check karein.");
+      }
+    };
+
+    if (window.vpCloud && typeof window.vpCloud.save === "function") {
+      window.vpCloud.save({
+        settings: db.settings,
+        exams: db.exams,
+        subjects: db.subjects || [],
+        items: db.items,
+        lastNotice: db.lastNotice,
+        lastUpdatedAt: db.lastUpdatedAt
+      })
+        .then((ok) => finishPublish(ok !== false))
+        .catch((err) => {
+          console.error("Publish error:", err);
+          finishPublish(false);
+        });
+    } else {
+      finishPublish(true);
+    }
+  };
+})();
+ </script>
   
 </body>
 </html>

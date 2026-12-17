@@ -2684,6 +2684,237 @@ renderAll();
 })();
 </script>
 <!-- ==================== END OF FINAL 3-IN-1 UPGRADE BLOCK ==================== -->
+
+  <script>
+/* VictoryPath Unified Patch:
+   1) Safe parser for complex mock questions + SVG/IMG figures
+   2) Live Firebase sync & render for Statement Swipe cards so all users see uploads
+*/
+(function () {
+  if (window.__VP_UNIFIED_PATCH_APPLIED__) return;
+  window.__VP_UNIFIED_PATCH_APPLIED__ = true;
+
+  // --- 1. SAFE COMPLEX + FIGURE QUESTION PARSER ---
+  window.vpCleanText = function (val) {
+    if (val === null || val === undefined) return "";
+    return String(val)
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/\r\n|\r|\n/g, "<br>");
+  };
+
+  window.vpSafeParseQuestions = function (input) {
+    if (Array.isArray(input)) return input;
+    if (typeof input !== "string") return [];
+
+    let raw = input.trim();
+    if (!raw) return [];
+
+    // Strip markdown code fences if accidentally pasted
+    raw = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+
+    // Normalize smart quotes outside strings/SVG attributes carefully
+    const normalized = raw
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"');
+
+    try {
+      const parsed = JSON.parse(normalized);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (err1) {
+      // Fallback: escape raw control newlines inside string literals
+      try {
+        let out = "";
+        let inStr = false;
+        let quoteChar = '"';
+        let escaped = false;
+
+        for (let i = 0; i < normalized.length; i++) {
+          const ch = normalized[i];
+          if (escaped) {
+            out += ch;
+            escaped = false;
+            continue;
+          }
+          if (ch === "\\") {
+            out += ch;
+            escaped = true;
+            continue;
+          }
+          if (ch === '"' || ch === "'") {
+            if (!inStr) {
+              inStr = true;
+              quoteChar = ch;
+              out += ch;
+            } else if (quoteChar === ch) {
+              inStr = false;
+              out += ch;
+            } else {
+              out += ch;
+            }
+            continue;
+          }
+          if (inStr && (ch === "\n" || ch === "\r")) {
+            out += "\\n";
+            continue;
+          }
+          out += ch;
+        }
+
+        const parsed2 = JSON.parse(out);
+        return Array.isArray(parsed2) ? parsed2 : [];
+      } catch (err2) {
+        console.warn("vpSafeParseQuestions fallback error:", err2);
+        return [];
+      }
+    }
+  };
+
+  // Wrap existing JSON.parse for mock questions if needed without breaking standard JSON
+  const origJSONParse = JSON.parse.bind(JSON);
+  JSON.parse = function (text, reviver) {
+    try {
+      return origJSONParse(text, reviver);
+    } catch (e) {
+      if (typeof text === "string" && text.trim().startsWith("[") && text.includes('"q"')) {
+        const recovered = window.vpSafeParseQuestions(text);
+        if (recovered.length) return recovered;
+      }
+      throw e;
+    }
+  };
+
+  // --- 2. LIVE FIREBASE SYNC FOR SWIPE CARDS ---
+  function getDb() {
+    if (window.db && typeof window.db.ref === "function") return window.db;
+    if (typeof db !== "undefined" && db && typeof db.ref === "function") return db;
+    if (window.firebase && typeof window.firebase.database === "function") {
+      try {
+        return window.firebase.database();
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function findSwipeContainer() {
+    return (
+      document.querySelector("#swipeCardsContainer") ||
+      document.querySelector("#swipe-cards") ||
+      document.querySelector("#statementSwipeBox") ||
+      document.querySelector("[data-swipe-container]") ||
+      Array.from(document.querySelectorAll("div, section")).find((el) =>
+        /swipe/i.test(el.id || "") || /swipe/i.test(el.className || "")
+      ) ||
+      null
+    );
+  }
+
+  function normalizeSwipeList(data) {
+    if (!data) return [];
+    if (Array.isArray(data)) return data.filter(Boolean);
+    if (typeof data === "object") {
+      return Object.keys(data)
+        .map((k) => {
+          const item = data[k];
+          if (item && typeof item === "object") return { _key: k, ...item };
+          return null;
+        })
+        .filter(Boolean);
+    }
+    return [];
+  }
+
+  function renderSwipeCardsToDOM(items) {
+    const container = findSwipeContainer();
+    if (!container || !Array.isArray(items) || items.length === 0) return;
+
+    // Preserve existing section filter if present
+    const activeSecBtn = document.querySelector(".swipe-sec-btn.active, [data-swipe-sec].active");
+    const selectedSec = activeSecBtn ? activeSecBtn.getAttribute("data-swipe-sec") || activeSecBtn.textContent.trim() : "ALL";
+
+    const filtered =
+      !selectedSec || selectedSec === "ALL" || selectedSec === "सभी"
+        ? items
+        : items.filter((it) => (it.sec || it.section || "") === selectedSec);
+
+    if (!filtered.length) return;
+
+    container.innerHTML = filtered
+      .map((card, idx) => {
+        const sec = window.vpCleanText(card.sec || card.section || "सामान्य");
+        const stmt = window.vpCleanText(card.statement || card.q || card.text || "");
+        const verdict = window.vpCleanText(card.answer || card.verdict || card.ans || "");
+        const note = window.vpCleanText(card.explanation || card.note || "");
+        const fig = card.img || card.svg || "";
+
+        return `
+          <div class="vp-live-swipe-card" data-swipe-index="${idx}" style="border:1px solid rgba(15,44,122,0.18);border-radius:14px;padding:14px;margin:10px 0;background:#fff;">
+            <div style="font-size:12px;font-weight:700;color:#0f2c7a;margin-bottom:6px;">${sec}</div>
+            <div style="font-size:15px;line-height:1.5;color:#111;">${stmt}</div>
+            ${fig ? `<div style="margin-top:8px;overflow-x:auto;">${fig}</div>` : ""}
+            ${verdict ? `<div style="margin-top:8px;font-size:13px;font-weight:600;color:#0b6e4f;">उत्तर: ${verdict}</div>` : ""}
+            ${note ? `<div style="margin-top:4px;font-size:12px;color:#555;">${note}</div>` : ""}
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function startSwipeLiveSync() {
+    const database = getDb();
+    if (!database) return;
+
+    const candidatePaths = ["swipeCards", "swipe_cards", "statements", "swipeData", "victorypath/swipeCards"];
+    candidatePaths.forEach((path) => {
+      try {
+        database.ref(path).on("value", (snap) => {
+          const val = snap.val();
+          const list = normalizeSwipeList(val);
+          if (list.length > 0) {
+            window.__VP_LIVE_SWIPE_ITEMS__ = list;
+            try {
+              localStorage.setItem("vp_swipe_cards_cache", JSON.stringify(list));
+            } catch (_) {}
+            renderSwipeCardsToDOM(list);
+          }
+        });
+      } catch (_) {}
+    });
+
+    // Also mirror any newly pushed swipe item into primary "swipeCards" node
+    const origPush = database.ref().push;
+    if (typeof origPush === "function" && !window.__VP_DB_HOOKED__) {
+      window.__VP_DB_HOOKED__ = true;
+      const protoRef = Object.getPrototypeOf(database.ref());
+      if (protoRef && typeof protoRef.set === "function") {
+        const origSet = protoRef.set;
+        protoRef.set = function (val, cb) {
+          const res = origSet.call(this, val, cb);
+          try {
+            const pathStr = this.toString();
+            if (/swipe/i.test(pathStr) && val && typeof val === "object") {
+              database.ref("swipeCards").push(val).catch(() => {});
+            }
+          } catch (_) {}
+          return res;
+        };
+      }
+    }
+  }
+
+  // Initial cached render + delayed Firebase attach after Firebase SDK initializes
+  try {
+    const cached = localStorage.getItem("vp_swipe_cards_cache");
+    if (cached) {
+      const parsedCache = window.vpSafeParseQuestions(cached);
+      if (parsedCache.length) renderSwipeCardsToDOM(parsedCache);
+    }
+  } catch (_) {}
+
+  setTimeout(startSwipeLiveSync, 600);
+  setTimeout(startSwipeLiveSync, 2000);
+})();
+  </script>
   
 </body>
 </html>

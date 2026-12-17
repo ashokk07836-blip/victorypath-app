@@ -2915,6 +2915,79 @@ renderAll();
   setTimeout(startSwipeLiveSync, 2000);
 })();
   </script>
+  <script>
+/* VictoryPath Final Fix: Swipe Live Sync + Array/Object Normalization + Complex JSON */
+(function () {
+  function toArraySafe(val) {
+    if (Array.isArray(val)) return val.filter(Boolean);
+    if (val && typeof val === "object") return Object.values(val).filter(Boolean);
+    return [];
+  }
+
+  // 1. Make sure saveNewItem uses vpSafeParseQuestions for complex/figure/one-liner JSON
+  const prevSaveNewItem = window.saveNewItem;
+  window.saveNewItem = function () {
+    const catEl = document.getElementById("addCat");
+    const typeEl = document.getElementById("addType");
+    const jsonEl = document.getElementById("addJson");
+    if (catEl && typeEl && jsonEl && (typeEl.value === "quiz" || catEl.value === "swipe")) {
+      typeEl.value = "quiz";
+      const parsed = typeof window.vpSafeParseQuestions === "function"
+        ? window.vpSafeParseQuestions(jsonEl.value)
+        : null;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        jsonEl.value = JSON.stringify(parsed);
+      }
+    }
+    if (typeof prevSaveNewItem === "function") {
+      prevSaveNewItem();
+    }
+    const sv = document.getElementById("swipeView");
+    if (sv && sv.style.display === "block" && typeof window.renderSwipeSectionTabs === "function") {
+      window.renderSwipeSectionTabs();
+    }
+  };
+
+  // 2. Patch renderSwipeSectionTabs / live refresh so any item from Firebase with questions (Array or Object) shows up
+  const origOpenSwipe = window.openSwipeSection;
+  window.openSwipeSection = function (forceSecId, forceItemId) {
+    if (typeof db !== "undefined" && db && db.items) {
+      db.items = toArraySafe(db.items).map(it => {
+        if (it && it.questions) {
+          return { ...it, questions: toArraySafe(it.questions) };
+        }
+        return it;
+      });
+    }
+    if (typeof origOpenSwipe === "function") {
+      origOpenSwipe(forceSecId, forceItemId);
+    }
+  };
+
+  // 3. Re-render Swipe view automatically when Firebase pushes new cloud data
+  const watchCloudInterval = setInterval(() => {
+    if (window.vpCloud && typeof window.vpCloud.listen === "function") {
+      clearInterval(watchCloudInterval);
+      window.vpCloud.listen((cloudData) => {
+        if (!cloudData || !cloudData.items) return;
+        if (typeof db !== "undefined" && db) {
+          db.items = toArraySafe(cloudData.items).map(it => {
+            if (it && it.questions) {
+              return { ...it, questions: toArraySafe(it.questions) };
+            }
+            return it;
+          });
+          localStorage.setItem("vp_pro_db", JSON.stringify(db));
+        }
+        const sv = document.getElementById("swipeView");
+        if (sv && sv.style.display === "block" && typeof window.renderSwipeSectionTabs === "function") {
+          window.renderSwipeSectionTabs();
+        }
+      });
+    }
+  }, 400);
+})();
+    </script>
   
 </body>
 </html>

@@ -1435,7 +1435,7 @@ function payWithRazorpay() {
   }
   const amount = pendingUnlockItem?.price || 9;
   const title = encodeURIComponent(pendingUnlockItem?.title || "VictoryPath");
-  window.location.href = `upi://pay?pa=paytm.s4zxgl3@pty&pn=VictoryPath&am=${amount}&cu=INR&tn=${title}`;
+  window.location.href = `upi://pay?pa=BHARATPE2R0S0L9L7A23280@unitype&pn=VictoryPath&am=${amount}&cu=INR&tn=${title}`;
 }
 
 function verifyManualCode() {
@@ -2201,7 +2201,7 @@ renderAll();
       const exam = db.exams.find(e => e.id === pendingUnlockFolderId);
       const amount = Number(exam?.packPrice) || 49;
       const title = encodeURIComponent((exam?.name || "Folder") + " Pack");
-      window.location.href = `upi://pay?pa=paytm.s4zxgl3@pty&pn=VictoryPath&am=${amount}&cu=INR&tn=${title}`;
+      window.location.href = `upi://pay?pa=BHARATPE2R0S0L9L7A23280@unitype&pn=VictoryPath&am=${amount}&cu=INR&tn=${title}`;
       return;
     }
     oldPayWithRazorpay();

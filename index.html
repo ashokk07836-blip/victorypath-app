@@ -3152,6 +3152,102 @@ renderAll();
   };
 })();
  </script>
-  
+  <!-- VICTORYPATH: COPY-PASTE AT THE VERY END OF index.html (RIGHT BEFORE </body>) -->
+<style>
+  #vp-auth-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#0f172a,#1e3a8a);z-index:999999;display:none;justify-content:center;align-items:center;padding:20px;box-sizing:border-box;font-family:'Segoe UI',Roboto,Arial,sans-serif}
+  .vp-auth-card{background:#fff;width:100%;max-width:380px;border-radius:18px;padding:24px 20px;box-shadow:0 20px 40px rgba(0,0,0,.35);text-align:center}
+  .vp-auth-card h2{margin:0 0 6px;color:#1e3a8a;font-size:22px;font-weight:800}
+  .vp-auth-card p{margin:0 0 16px;color:#64748b;font-size:13px}
+  .vp-tabs{display:flex;background:#f1f5f9;border-radius:10px;padding:4px;margin-bottom:14px}
+  .vp-tab-btn{flex:1;border:none;background:transparent;padding:8px;font-size:13px;font-weight:700;color:#475569;border-radius:8px;cursor:pointer}
+  .vp-tab-btn.active{background:#1e3a8a;color:#fff}
+  .vp-input{width:100%;padding:12px 14px;margin-bottom:12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;box-sizing:border-box;outline:none}
+  .vp-input:focus{border-color:#2563eb}
+  .vp-submit-btn{width:100%;padding:13px;background:linear-gradient(90deg,#dc2626,#1e3a8a);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer}
+  .vp-err{color:#dc2626;font-size:12px;margin-bottom:8px;min-height:16px;font-weight:600}
+  #vp-banner-wrap{width:100%;margin:10px auto 14px;position:relative;overflow:hidden;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.12);background:#e2e8f0}
+  #vp-banner-track{display:flex;transition:transform .55s ease-in-out;width:100%}
+  .vp-slide{min-width:100%;box-sizing:border-box}
+  .vp-slide img{width:100%;height:170px;object-fit:cover;display:block;border-radius:14px}
+  .vp-dots{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+  .vp-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.55);cursor:pointer}
+  .vp-dot.active{background:#dc2626;width:18px;border-radius:5px}
+</style>
+
+<div id="vp-auth-overlay">
+  <div class="vp-auth-card">
+    <h2>VictoryPath</h2>
+    <p>Aage badhne ke liye Register ya Login karein</p>
+    <div class="vp-tabs">
+      <button type="button" class="vp-tab-btn active" id="vp-tab-reg" onclick="vpSwitchAuth('reg')">New Register</button>
+      <button type="button" class="vp-tab-btn" id="vp-tab-log" onclick="vpSwitchAuth('log')">Login</button>
+    </div>
+    <div class="vp-err" id="vp-auth-err"></div>
+    <input type="text" id="vp-name-input" class="vp-input" placeholder="Apna Poora Naam Daalein">
+    <input type="tel" id="vp-phone-input" class="vp-input" placeholder="10-Digit Mobile Number" maxlength="10">
+    <button type="button" class="vp-submit-btn" id="vp-auth-submit" onclick="vpHandleAuth()">Register &amp; Start</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const vpBanners=[
+    "https://via.placeholder.com/800x340/1e3a8a/ffffff?text=VictoryPath+Mock+Test+Series+2026",
+    "https://via.placeholder.com/800x340/dc2626/ffffff?text=Kanishth+Sahayak+10+Full+Sets+Live",
+    "https://via.placeholder.com/800x340/0f172a/ffffff?text=UK+Police+Constable+11+Hard+Sets"
+  ];
+  let vpAuthMode='reg';
+  window.vpSwitchAuth=function(m){
+    vpAuthMode=m;
+    document.getElementById('vp-auth-err').innerText='';
+    document.getElementById('vp-name-input').style.display=m==='log'?'none':'block';
+    document.getElementById('vp-auth-submit').innerText=m==='log'?'Login Now':'Register & Start';
+    document.getElementById('vp-tab-log').classList.toggle('active',m==='log');
+    document.getElementById('vp-tab-reg').classList.toggle('active',m==='reg');
+  };
+  window.vpHandleAuth=function(){
+    const name=document.getElementById('vp-name-input').value.trim();
+    const phone=document.getElementById('vp-phone-input').value.trim();
+    const err=document.getElementById('vp-auth-err');
+    if(!/^[6-9]\d{9}$/.test(phone)){err.innerText='Sahi 10-digit mobile number daalein!';return;}
+    if(vpAuthMode==='reg'&&name.length<2){err.innerText='Apna naam daalna zaroori hai!';return;}
+    const userData={name:vpAuthMode==='reg'?name:'Student',phone:phone,time:new Date().toISOString()};
+    localStorage.setItem('vp_user_registered','true');
+    localStorage.setItem('vp_user_data',JSON.stringify(userData));
+    try{if(typeof firebase!=='undefined'&&firebase.database){firebase.database().ref('users/'+phone).set(userData);}}catch(e){}
+    document.getElementById('vp-auth-overlay').style.display='none';
+  };
+  function vpInit(){
+    if(!localStorage.getItem('vp_user_registered')){document.getElementById('vp-auth-overlay').style.display='flex';}
+    document.querySelectorAll('a,button,div,span,li').forEach(function(el){
+      const t=(el.innerText||'').trim().toLowerCase();
+      if(t==='my account'||t==='मेरा खाता'||t==='account'){
+        const r=el.getBoundingClientRect();
+        if(r.top>window.innerHeight*0.55||el.closest('footer,.bottom-nav,nav.fixed')){el.style.display='none';}
+      }
+    });
+    if(vpBanners.length&&!document.getElementById('vp-banner-wrap')){
+      const wrap=document.createElement('div');wrap.id='vp-banner-wrap';
+      const track=document.createElement('div');track.id='vp-banner-track';
+      const dots=document.createElement('div');dots.className='vp-dots';
+      vpBanners.forEach(function(u,i){
+        const s=document.createElement('div');s.className='vp-slide';
+        s.innerHTML='<img src="'+u+'" alt="Banner '+(i+1)+'">';track.appendChild(s);
+        const d=document.createElement('div');d.className='vp-dot'+(i===0?' active':'');
+        d.onclick=function(){go(i);};dots.appendChild(d);
+      });
+      wrap.appendChild(track);wrap.appendChild(dots);
+      const target=document.querySelector('#mock-container,.mock-grid,.test-list,.cards-container,main')||document.body;
+      target.parentNode.insertBefore(wrap,target);
+      let c=0;const de=dots.querySelectorAll('.vp-dot');
+      function go(i){c=i%vpBanners.length;track.style.transform='translateX(-'+(c*100)+'%)';de.forEach((d,k)=>d.classList.toggle('active',k===c));}
+      setInterval(function(){go(c+1);},3500);
+    }
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',vpInit);}else{vpInit();}
+})();
+</script>
+<!-- END VICTORYPATH UPGRADE -->
+
 </body>
 </html>

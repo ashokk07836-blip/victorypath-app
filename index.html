@@ -4195,59 +4195,159 @@ renderAll();
 </script>
 <!-- === END FINAL FIX === -->
 
-<!-- === STRONG USER SYNC + INSTANT REGISTRATION GUARD === -->
+<!-- === ELASTIC FREEZE HEADER + SEARCH BAR + SLOW BUTTER SCROLL === -->
+<style>
+  html, body {
+    height: 100dvh;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+    background: #f1f5f9;
+  }
+
+  /* Upar ka hissa fixed rahega, par elastic feel ke saath move karega */
+  .hero {
+    position: relative;
+    z-index: 50;
+    transform-origin: top center;
+    will-change: transform;
+  }
+  .search-wrap {
+    position: relative;
+    z-index: 55;
+    margin: -16px 16px 10px !important;
+    transform-origin: center center;
+    will-change: transform, box-shadow;
+  }
+
+  /* Sirf neeche ka hissa scroll hoga (slow & buttery) */
+  #homeView, #categoryView, #paidView, #accountView, #testView, #swipeView {
+    height: calc(100dvh - 195px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: auto !important;
+    overscroll-behavior-y: contain;
+    padding-bottom: 115px !important;
+    will-change: transform, scroll-position;
+  }
+</style>
+
 <script>
 (function () {
-  function forceShowRegistration() {
-    localStorage.removeItem("vp_user");
-    localStorage.removeItem("userProfile");
-    if (typeof userProfile !== "undefined") userProfile = null;
+  const hero = document.querySelector(".hero");
+  const searchWrap = document.querySelector(".search-wrap");
+  const views = ["homeView", "categoryView", "paidView", "accountView", "testView", "swipeView"];
 
-    // Home/Main views ko turant hide karke registration/login modal kholo
-    const regModal =
-      document.getElementById("regModal") ||
-      document.getElementById("loginModal") ||
-      document.getElementById("authModal") ||
-      document.getElementById("profileModal");
-
-    if (regModal) {
-      regModal.classList.add("open");
-      regModal.style.display = "flex";
+  function setElastic(targetEl, heroY, searchY, listY, bounce) {
+    const ease = bounce ? "transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+    if (hero) {
+      hero.style.transition = ease;
+      hero.style.transform = `translate3d(0, ${heroY}px, 0)`;
+    }
+    if (searchWrap) {
+      searchWrap.style.transition = ease;
+      searchWrap.style.transform = `translate3d(0, ${searchY}px, 0)`;
+    }
+    if (targetEl) {
+      targetEl.style.transition = ease;
+      targetEl.style.transform = `translate3d(0, ${listY}px, 0)`;
     }
   }
 
-  function checkUserValid() {
-    // 1. Local check: agar user profile hi nahi hai to turant registration
-    let localUser = null;
-    try {
-      localUser =
-        (typeof userProfile !== "undefined" && userProfile) ||
-        JSON.parse(localStorage.getItem("vp_user") || "null");
-    } catch (e) {}
+  function attachElasticScroll(el) {
+    if (!el || el.dataset.elasticButter) return;
+    el.dataset.elasticButter = "1";
 
-    if (!localUser || (!localUser.phone && !localUser.id && !localUser.mobile)) {
-      forceShowRegistration();
-      return;
+    let isDown = false;
+    let lastY = 0;
+    let velocity = 0;
+    let pullDist = 0;
+    let rafId = null;
+
+    // Speed aur smoothness tuning
+    const DRAG_SPEED = 0.68;   // Slow, heavy iPhone jaisa scroll
+    const FRICTION = 0.90;     // Makhhan jaisa dheere-dheere rukega
+
+    function stopRaf() {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
     }
 
-    // 2. Live Cloud check: agar Admin ne user ko remove kar diya hai to turant logout
-    const uid = String(localUser.phone || localUser.mobile || localUser.id || "").trim();
-    if (window.vpCloud && typeof window.vpCloud.getUser === "function" && uid) {
-      Promise.resolve(window.vpCloud.getUser(uid)).then((cloudUser) => {
-        if (!cloudUser) {
-          forceShowRegistration();
+    function runMomentum() {
+      if (Math.abs(velocity) < 0.2) {
+        stopRaf();
+        return;
+      }
+      el.scrollTop -= velocity;
+      velocity *= FRICTION;
+      rafId = requestAnimationFrame(runMomentum);
+    }
+
+    // Scroll ke hisaab se search bar pe soft shadow + halka feel
+    el.addEventListener("scroll", () => {
+      if (!searchWrap) return;
+      const st = el.scrollTop;
+      searchWrap.style.boxShadow = st > 12 ? "0 10px 24px rgba(15, 44, 122, 0.14)" : "none";
+    }, { passive: true });
+
+    el.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      stopRaf();
+      isDown = true;
+      lastY = e.touches[0].clientY;
+      velocity = 0;
+      pullDist = 0;
+    }, { passive: true });
+
+    el.addEventListener("touchmove", (e) => {
+      if (!isDown || e.touches.length !== 1) return;
+      const y = e.touches[0].clientY;
+      const rawDy = y - lastY;
+      lastY = y;
+
+      const atTop = el.scrollTop <= 0 && rawDy > 0;
+      const atBottom = (el.scrollTop + el.clientHeight) >= (el.scrollHeight - 2) && rawDy < 0;
+
+      if (atTop || atBottom) {
+        // Elastic pull: Header, Search Bar aur List teeno softly move honge
+        pullDist = Math.max(-45, Math.min(45, pullDist + rawDy * 0.35));
+        setElastic(el, pullDist * 0.22, pullDist * 0.42, pullDist * 0.85, false);
+      } else {
+        // Slow buttery scroll + halka sa living tilt
+        const dy = rawDy * DRAG_SPEED;
+        el.scrollTop -= dy;
+        velocity = velocity * 0.45 + dy * 0.55;
+        if (pullDist !== 0) {
+          pullDist = 0;
+          setElastic(el, 0, 0, 0, true);
         }
-      }).catch(() => {});
-    }
+      }
+    }, { passive: true });
+
+    el.addEventListener("touchend", () => {
+      if (!isDown) return;
+      isDown = false;
+
+      if (pullDist !== 0) {
+        pullDist = 0;
+        setElastic(el, 0, 0, 0, true);
+      } else {
+        velocity = Math.max(-24, Math.min(24, velocity * 1.12));
+        rafId = requestAnimationFrame(runMomentum);
+      }
+    }, { passive: true });
   }
 
-  // App khulte hi turant check (0 delay) + har 5 second mein live check
-  document.addEventListener("DOMContentLoaded", checkUserValid);
-  checkUserValid();
-  setInterval(checkUserValid, 5000);
+  function initAll() {
+    views.forEach((id) => attachElasticScroll(document.getElementById(id)));
+  }
+
+  initAll();
+  setInterval(initAll, 1200);
 })();
 </script>
-<!-- === END STRONG USER GUARD === -->
+<!-- === END ELASTIC FREEZE SCROLL === -->
+
 
 
 

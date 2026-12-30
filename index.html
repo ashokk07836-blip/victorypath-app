@@ -3248,6 +3248,300 @@ renderAll();
 })();
 </script>
 <!-- END VICTORYPATH UPGRADE -->
+<!-- === VICTORYPATH STRICT LOGIN + SLIM BANNER + PROFILE HIDER (START) === -->
+<style>
+  /* 1. Purana bada kala banner aur home Welcome/Profile card ko hide karega */
+  #vp-banner-wrap { display: none !important; }
+  #homeView > .section:first-of-type { display: none !important; }
+
+  /* 2. Strict Full-Screen Login/Register Gate */
+  #vp-strict-auth {
+    position: fixed; inset: 0; z-index: 9999999;
+    background: linear-gradient(160deg, #091d54 0%, #0f2c7a 55%, #1d4ed8 100%);
+    display: none; align-items: center; justify-content: center; padding: 18px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .vp-sa-card {
+    width: 100%; max-width: 370px; background: #fff; border-radius: 22px;
+    padding: 24px 20px; box-shadow: 0 22px 45px rgba(0,0,0,0.4);
+    border: 2px solid #facc15; text-align: center;
+  }
+  .vp-sa-logo {
+    width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 10px;
+    background: #0f2c7a; color: #fde047; font-size: 24px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 14px rgba(15,44,122,0.3);
+  }
+  .vp-sa-tabs {
+    display: flex; gap: 6px; background: #f1f5f9; padding: 4px;
+    border-radius: 12px; margin: 14px 0 12px;
+  }
+  .vp-sa-tab {
+    flex: 1; border: none; background: transparent; padding: 9px;
+    border-radius: 9px; font-size: 13px; font-weight: 700; color: #475569; cursor: pointer;
+  }
+  .vp-sa-tab.active { background: #0f2c7a; color: #fde047; }
+  .vp-sa-inp {
+    width: 100%; padding: 11px 13px; margin-bottom: 10px;
+    border: 1.5px solid #cbd5e1; border-radius: 11px; font-size: 13.5px;
+    outline: none; box-sizing: border-box;
+  }
+  .vp-sa-inp:focus { border-color: #1d4ed8; }
+  .vp-sa-btn {
+    width: 100%; padding: 12px; border: none; border-radius: 12px;
+    background: linear-gradient(90deg, #0f2c7a, #1d4ed8); color: #fde047;
+    font-size: 14.5px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 4px 0 #091d54;
+  }
+  .vp-sa-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #091d54; }
+  .vp-sa-err { color: #dc2626; font-size: 12px; font-weight: 700; min-height: 16px; margin-bottom: 8px; }
+
+  /* 3. Aesthetic Slim Banner (Search Bar ke neeche) */
+  #vp-pro-slim-banner {
+    margin: -4px 16px 14px 16px;
+    position: relative; z-index: 4;
+  }
+  .vp-psb-card {
+    background: linear-gradient(135deg, #091d54 0%, #1e3a8a 68%, #1d4ed8 100%);
+    border: 1.5px solid rgba(250, 204, 21, 0.55);
+    border-radius: 15px; padding: 10px 13px; color: #fff;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    box-shadow: 0 5px 14px rgba(15, 44, 122, 0.18);
+    cursor: pointer; transition: transform 0.15s ease;
+  }
+  .vp-psb-card:active { transform: scale(0.985); }
+  .vp-psb-badge {
+    display: inline-block; background: #fde047; color: #091d54;
+    font-size: 9px; font-weight: 900; padding: 2px 7px; border-radius: 99px;
+    letter-spacing: 0.4px; margin-bottom: 3px; text-transform: uppercase;
+  }
+  .vp-psb-title {
+    font-size: 13px; font-weight: 800; line-height: 1.25;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .vp-psb-sub {
+    font-size: 10.5px; color: #dbeafe; margin-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .vp-psb-btn {
+    background: rgba(253, 224, 71, 0.2); border: 1px solid rgba(253, 224, 71, 0.55);
+    color: #fde047; font-size: 10.5px; font-weight: 800;
+    padding: 5px 9px; border-radius: 8px; white-space: nowrap;
+  }
+  .vp-psb-dots {
+    display: flex; justify-content: center; gap: 5px; margin-top: 6px;
+  }
+  .vp-psb-dot {
+    width: 6px; height: 6px; border-radius: 99px; background: #cbd5e1;
+    transition: all 0.25s ease; cursor: pointer;
+  }
+  .vp-psb-dot.active { width: 16px; background: #0f2c7a; }
+</style>
+
+<!-- Strict Login / Registration Screen -->
+<div id="vp-strict-auth">
+  <div class="vp-sa-card">
+    <div class="vp-sa-logo">VP</div>
+    <h2 style="font-size:20px;font-weight:900;color:#0f2c7a;margin:0;">VictoryPath</h2>
+    <p style="font-size:12px;color:#64748b;margin:4px 0 0;">App kholne ke liye pehle Register ya Login karein</p>
+
+    <div class="vp-sa-tabs">
+      <button type="button" class="vp-sa-tab active" id="vpSaTabReg" onclick="vpSaSwitch('reg')">New Register</button>
+      <button type="button" class="vp-sa-tab" id="vpSaTabLog" onclick="vpSaSwitch('log')">Old User Login</button>
+    </div>
+
+    <div class="vp-sa-err" id="vpSaErr"></div>
+
+    <input type="text" id="vpSaName" class="vp-sa-inp" placeholder="Apna Poora Naam likhein">
+    <input type="tel" id="vpSaPhone" class="vp-sa-inp" placeholder="10-Digit Mobile Number" maxlength="10">
+    <select id="vpSaExam" class="vp-sa-inp">
+      <option value="ANM / GNM Nursing">ANM / GNM Nursing</option>
+      <option value="UKSSSC Police / Group C">UKSSSC Police / Group C</option>
+      <option value="RCU PG College Uttarkashi">RCU PG College Uttarkashi</option>
+      <option value="B.Sc. Nursing / Other">B.Sc. Nursing / Other</option>
+    </select>
+
+    <button type="button" class="vp-sa-btn" id="vpSaSubmit" onclick="vpSaSubmitAuth()">Register &amp; Open App ➔</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  // === A. STRICT AUTH LOGIC (Uses your existing userProfile & vpCloud) ===
+  let saMode = "reg";
+  window.vpSaSwitch = function (mode) {
+    saMode = mode;
+    document.getElementById("vpSaErr").innerText = "";
+    document.getElementById("vpSaTabReg").classList.toggle("active", mode === "reg");
+    document.getElementById("vpSaTabLog").classList.toggle("active", mode === "log");
+    document.getElementById("vpSaName").style.display = mode === "log" ? "none" : "block";
+    document.getElementById("vpSaExam").style.display = mode === "log" ? "none" : "block";
+    document.getElementById("vpSaSubmit").innerText = mode === "log" ? "Login & Open App ➔" : "Register & Open App ➔";
+  };
+
+  window.vpSaSubmitAuth = function () {
+    const name = document.getElementById("vpSaName").value.trim();
+    const phone = document.getElementById("vpSaPhone").value.replace(/\D/g, "");
+    const exam = document.getElementById("vpSaExam").value;
+    const err = document.getElementById("vpSaErr");
+
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      err.innerText = "Sahi 10-digit Mobile Number daalein!";
+      return;
+    }
+
+    if (saMode === "reg") {
+      if (name.length < 2) { err.innerText = "Apna poora naam likhna zaroori hai!"; return; }
+      const existing = (typeof registeredUsersMap !== "undefined" && registeredUsersMap) ? registeredUsersMap[phone] : null;
+      if (existing) {
+        err.innerText = "Ye number pehle se registered hai! Login tab par click karein.";
+        vpSaSwitch("log");
+        document.getElementById("vpSaPhone").value = phone;
+        return;
+      }
+      userProfile = { name, phone, exam, registeredAt: new Date().toLocaleString("en-IN"), unlockedIds: [] };
+      localStorage.setItem("vp_user_profile", JSON.stringify(userProfile));
+      localStorage.setItem("vp_user_registered", "true");
+      if (window.vpCloud && window.vpCloud.saveUser) window.vpCloud.saveUser(userProfile);
+    } else {
+      const existing = (typeof registeredUsersMap !== "undefined" && registeredUsersMap) ? registeredUsersMap[phone] : null;
+      if (!existing) {
+        err.innerText = "Ye number registered nahi hai! New Register karein.";
+        vpSaSwitch("reg");
+        return;
+      }
+      const restoredUnlocks = Array.isArray(existing.unlockedIds) ? existing.unlockedIds : [];
+      db.unlockedIds = [...new Set(restoredUnlocks)];
+      localStorage.setItem("vp_pro_db", JSON.stringify(db));
+      userProfile = {
+        name: existing.name,
+        phone: existing.phone,
+        exam: existing.exam || "UKSSSC / Nursing",
+        registeredAt: existing.registeredAt || new Date().toLocaleString("en-IN"),
+        unlockedIds: db.unlockedIds
+      };
+      localStorage.setItem("vp_user_profile", JSON.stringify(userProfile));
+      localStorage.setItem("vp_user_registered", "true");
+    }
+
+    document.getElementById("vp-strict-auth").style.display = "none";
+    document.body.style.overflow = "";
+    if (typeof renderAll === "function") renderAll();
+  };
+
+  function checkStrictLogin() {
+    const hasProfile = (typeof userProfile !== "undefined" && userProfile && userProfile.phone);
+    if (!hasProfile) {
+      document.getElementById("vp-strict-auth").style.display = "flex";
+      document.body.style.overflow = "hidden";
+    } else {
+      document.getElementById("vp-strict-auth").style.display = "none";
+      document.body.style.overflow = "";
+    }
+  }
+
+  // Account tab wapas dikhao (purane block ne jo hide kiya tha)
+  function ensureAccountNavVisible() {
+    const navAcc = document.getElementById("navAcc");
+    if (navAcc) navAcc.style.display = "flex";
+  }
+
+  // === B. AESTHETIC SLIM BANNER (Controlled from your existing Super Admin) ===
+  let psbIdx = 0;
+  let psbTimer = null;
+
+  function getBannerItems() {
+    if (typeof db === "undefined" || !Array.isArray(db.items)) return [];
+    return db.items.filter(i => i.cat === "banner");
+  }
+
+  function mountSlimBanner() {
+    const homeView = document.getElementById("homeView");
+    if (!homeView || document.getElementById("vp-pro-slim-banner")) return;
+    const wrap = document.createElement("div");
+    wrap.id = "vp-pro-slim-banner";
+    homeView.insertBefore(wrap, homeView.firstChild);
+  }
+
+  function renderSlimBanner() {
+    const wrap = document.getElementById("vp-pro-slim-banner");
+    if (!wrap) return;
+    const list = getBannerItems();
+    if (!list.length) {
+      wrap.innerHTML = "";
+      return;
+    }
+    if (psbIdx >= list.length) psbIdx = 0;
+    const b = list[psbIdx];
+    const hasLink = b.url && String(b.url).trim() !== "";
+
+    wrap.innerHTML = `
+      <div class="vp-psb-card" onclick="vpOpenActiveBanner()">
+        <div style="flex:1;min-width:0;">
+          <span class="vp-psb-badge">${b.badge || "NOTICE"}</span>
+          <div class="vp-psb-title">${b.title || ""}</div>
+          ${b.sub ? `<div class="vp-psb-sub">${b.sub}</div>` : ""}
+        </div>
+        ${hasLink ? `<div class="vp-psb-btn">Open ➔</div>` : ""}
+      </div>
+      ${list.length > 1 ? `
+        <div class="vp-psb-dots">
+          ${list.map((_, i) => `<span class="vp-psb-dot ${i === psbIdx ? 'active' : ''}" onclick="event.stopPropagation(); vpGoPsb(${i})"></span>`).join("")}
+        </div>` : ""}
+    `;
+  }
+
+  window.vpGoPsb = function (i) {
+    psbIdx = i;
+    renderSlimBanner();
+    startPsbSlide();
+  };
+
+  window.vpOpenActiveBanner = function () {
+    const list = getBannerItems();
+    const b = list[psbIdx];
+    if (b && b.url && String(b.url).trim() !== "") {
+      let u = String(b.url).trim();
+      if (!u.startsWith("http://") && !u.startsWith("https://") && !u.startsWith("data:")) {
+        u = "https://" + u;
+      }
+      window.open(u, "_blank");
+    }
+  };
+
+  function startPsbSlide() {
+    clearInterval(psbTimer);
+    const list = getBannerItems();
+    if (list.length > 1) {
+      psbTimer = setInterval(() => {
+        psbIdx = (psbIdx + 1) % list.length;
+        renderSlimBanner();
+      }, 3800);
+    }
+  }
+
+  // Purane customBannersArea ko duplicate hone se roko
+  const oldRenderAll = window.renderAll;
+  window.renderAll = function () {
+    if (typeof oldRenderAll === "function") oldRenderAll();
+    const oldArea = document.getElementById("customBannersArea");
+    if (oldArea) oldArea.innerHTML = "";
+    ensureAccountNavVisible();
+    mountSlimBanner();
+    renderSlimBanner();
+    startPsbSlide();
+  };
+
+  // Init
+  checkStrictLogin();
+  ensureAccountNavVisible();
+  mountSlimBanner();
+  renderSlimBanner();
+  startPsbSlide();
+  setTimeout(() => { checkStrictLogin(); ensureAccountNavVisible(); renderSlimBanner(); }, 800);
+})();
+</script>
+<!-- === VICTORYPATH STRICT LOGIN + SLIM BANNER + PROFILE HIDER (END) === -->
 
 </body>
 </html>

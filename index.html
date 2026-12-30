@@ -2202,7 +2202,8 @@ renderAll();
       const exam = db.exams.find(e => e.id === pendingUnlockFolderId);
       const amount = Number(exam?.packPrice) || 49;
       const title = encodeURIComponent((exam?.name || "Folder") + " Pack");
-      window.open("https://razorpay.me/@ashokkumarvictorypath", "_blank");
+      vpPayWithRazorpay(item.id, item.title, item.price);
+
 
       return;
     }
@@ -3765,6 +3766,288 @@ renderAll();
 })();
 </script>
 <!-- === VICTORYPATH BIG PHOTO SLIDER + PROFILE HIDER (END) === -->
+<!-- === VICTORYPATH CELEBRATION (START) === -->
+<style>
+  #vp-celebration-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none; /* Peeche ka app content click aur scroll hota rahega */
+    z-index: 99999999;
+    overflow: hidden;
+    display: none;
+  }
+  .vp-petal {
+    position: absolute;
+    top: -40px;
+    user-select: none;
+    pointer-events: none;
+    animation: vpPetalFall linear forwards;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+  }
+  @keyframes vpPetalFall {
+    0% {
+      transform: translateY(-20px) translateX(0px) rotate(0deg) scale(0.7);
+      opacity: 1;
+    }
+    25% {
+      transform: translateY(25vh) translateX(25px) rotate(90deg) scale(1);
+    }
+    50% {
+      transform: translateY(55vh) translateX(-20px) rotate(180deg) scale(1.1);
+    }
+    75% {
+      transform: translateY(80vh) translateX(20px) rotate(270deg) scale(1);
+      opacity: 0.95;
+    }
+    100% {
+      transform: translateY(110vh) translateX(-10px) rotate(360deg) scale(0.8);
+      opacity: 0;
+    }
+  }
+  #vp-celebration-toast {
+    position: fixed;
+    bottom: 85px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.8);
+    background: linear-gradient(135deg, rgba(9, 29, 84, 0.94), rgba(190, 24, 93, 0.94));
+    border: 2px solid #fde047;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    z-index: 100000000;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  #vp-celebration-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+</style>
+
+<div id="vp-celebration-overlay"></div>
+<div id="vp-celebration-toast">🌸 VictoryPath की ओर से सफलता की शुभकामनाएँ! 🎉</div>
+
+<script>
+(function () {
+  const flowers = ["🌸", "🌼", "🌺", "🌻", "🌹", "💐", "✨", "🌿", "🪔"];
+
+  window.vpPlayCelebration = function (msg) {
+    const overlay = document.getElementById("vp-celebration-overlay");
+    const toast = document.getElementById("vp-celebration-toast");
+    if (!overlay) return;
+
+    overlay.innerHTML = "";
+    overlay.style.display = "block";
+
+    if (toast) {
+      toast.innerText = msg || "🌸 VictoryPath की ओर से सफलता की शुभकामनाएँ! 🎉";
+      toast.classList.add("show");
+    }
+
+    // 55 rang-birange phool puri screen par girenge
+    for (let i = 0; i < 55; i++) {
+      const p = document.createElement("div");
+      p.className = "vp-petal";
+      p.innerText = flowers[Math.floor(Math.random() * flowers.length)];
+      p.style.left = Math.random() * 100 + "vw";
+      p.style.fontSize = (18 + Math.random() * 20) + "px";
+      p.style.animationDuration = (2.8 + Math.random() * 2.5) + "s";
+      p.style.animationDelay = (Math.random() * 1.4) + "s";
+      overlay.appendChild(p);
+    }
+
+    setTimeout(() => {
+      if (toast) toast.classList.remove("show");
+      setTimeout(() => {
+        overlay.style.display = "none";
+        overlay.innerHTML = "";
+      }, 1500);
+    }, 4200);
+  };
+
+  // App khulte hi URL check (Agar Razorpay Redirect se wapas aaye to turant celebration)
+  if (window.location.search.includes("paid=true") || window.location.search.includes("unlock=1")) {
+    setTimeout(() => window.vpPlayCelebration("🌸 पेमेंट सफल! VictoryPath की ओर से शुभकामनाएँ 🎉"), 600);
+  }
+})();
+</script>
+<!-- === VICTORYPATH CELEBRATION (END) === -->
+<!-- === VICTORYPATH ADMIN RAZORPAY API KEY + IN-APP AUTO-UNLOCK (START) === -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<style>
+  #vp-rzp-admin-box {
+    margin: 12px 0;
+    padding: 12px;
+    background: #eff6ff;
+    border: 1.5px solid #1d4ed8;
+    border-radius: 12px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  #vp-rzp-admin-box label {
+    display: block;
+    font-size: 12px;
+    font-weight: 800;
+    color: #0f2c7a;
+    margin-bottom: 6px;
+  }
+  .vp-rzp-row {
+    display: flex;
+    gap: 6px;
+  }
+  #vpRzpKeyInput {
+    flex: 1;
+    padding: 9px 10px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    font-size: 12.5px;
+    outline: none;
+  }
+  #vpRzpKeyInput:focus { border-color: #1d4ed8; }
+  #vpRzpSaveBtn {
+    background: #0f2c7a;
+    color: #fde047;
+    border: none;
+    border-radius: 9px;
+    padding: 0 14px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  #vpRzpStatus {
+    font-size: 11px;
+    font-weight: 700;
+    color: #15803d;
+    margin-top: 5px;
+  }
+</style>
+
+<script>
+(function () {
+  // 1. Saved Key ID nikalna
+  function getSavedRzpKey() {
+    if (typeof db !== "undefined" && db.razorpayKey) return db.razorpayKey;
+    return localStorage.getItem("vp_razorpay_key") || "";
+  }
+
+  // 2. Admin Panel ke andar "Razorpay Key ID" box lagana
+  function injectRzpAdminBox() {
+    if (document.getElementById("vp-rzp-admin-box")) return;
+
+    // Aapke Admin Panel ke possible container IDs
+    const adminBody =
+      document.getElementById("adminModalBody") ||
+      document.getElementById("adminContent") ||
+      document.getElementById("adminPanel") ||
+      document.querySelector(".admin-body");
+
+    if (!adminBody) return;
+
+    const box = document.createElement("div");
+    box.id = "vp-rzp-admin-box";
+    box.innerHTML = `
+      <label>⚡ Razorpay API Key ID (Admin Control)</label>
+      <div class="vp-rzp-row">
+        <input type="text" id="vpRzpKeyInput" placeholder="rzp_live_... ya rzp_test_..." value="${getSavedRzpKey()}">
+        <button type="button" id="vpRzpSaveBtn">Save</button>
+      </div>
+      <div id="vpRzpStatus">${getSavedRzpKey() ? "✔ Key ID Saved hai" : "Note: Sirf Key ID dalein (Secret Key nahi)"}</div>
+    `;
+    adminBody.insertBefore(box, adminBody.firstChild);
+
+    document.getElementById("vpRzpSaveBtn").onclick = function () {
+      const k = document.getElementById("vpRzpKeyInput").value.trim();
+      const status = document.getElementById("vpRzpStatus");
+      if (k && !k.startsWith("rzp_")) {
+        status.style.color = "#dc2626";
+        status.innerText = "Sahi Razorpay Key ID dalein (rzp_ se shuru honi chahiye)";
+        return;
+      }
+      localStorage.setItem("vp_razorpay_key", k);
+      if (typeof db !== "undefined") {
+        db.razorpayKey = k;
+        localStorage.setItem("vp_pro_db", JSON.stringify(db));
+        if (window.vpCloud && typeof window.vpCloud.saveDb === "function") {
+          window.vpCloud.saveDb(db);
+        }
+      }
+      status.style.color = "#15803d";
+      status.innerText = k ? "✔ Key ID Save ho gayi! Ab direct app ke andar payment hogi." : "Key ID hata di gayi.";
+    };
+  }
+
+  // 3. In-App Razorpay Checkout function (Auto-Unlock + Celebration)
+  window.vpPayWithRazorpay = function (itemId, itemTitle, priceRupees) {
+    const key = getSavedRzpKey();
+    if (!key) {
+      alert("Admin ne abhi Razorpay Key ID set nahi ki hai. Kripya Unlock Code se unlock karein.");
+      return;
+    }
+    if (typeof Razorpay === "undefined") {
+      alert("Internet connection check karein aur dobara try karein.");
+      return;
+    }
+
+    const amountPaise = Math.round(Number(priceRupees || 0) * 100);
+    if (amountPaise < 100) {
+      alert("Sahi price (kam se kam ₹1) hona chahiye.");
+      return;
+    }
+
+    const options = {
+      key: key,
+      amount: amountPaise,
+      currency: "INR",
+      name: "VictoryPath",
+      description: itemTitle || "Paid Study Material",
+      prefill: {
+        name: (typeof userProfile !== "undefined" && userProfile.name) ? userProfile.name : "",
+        contact: (typeof userProfile !== "undefined" && userProfile.phone) ? userProfile.phone : ""
+      },
+      theme: { color: "#0f2c7a" },
+      handler: function (response) {
+        // Payment safal hone par Auto-Unlock
+        if (typeof db !== "undefined") {
+          db.unlockedIds = Array.isArray(db.unlockedIds) ? db.unlockedIds : [];
+          if (itemId && !db.unlockedIds.includes(itemId)) {
+            db.unlockedIds.push(itemId);
+            localStorage.setItem("vp_pro_db", JSON.stringify(db));
+          }
+          if (typeof userProfile !== "undefined" && window.vpCloud && window.vpCloud.saveUser) {
+            userProfile.unlockedIds = db.unlockedIds;
+            window.vpCloud.saveUser(userProfile);
+          }
+          if (typeof renderAll === "function") renderAll();
+        }
+
+        // Open modal band karein (agar khula ho)
+        const unlockModal = document.getElementById("unlockModal");
+        if (unlockModal) unlockModal.style.display = "none";
+
+        // VictoryPath Phoolon wala Celebration chalayein
+        if (typeof vpPlayCelebration === "function") {
+          vpPlayCelebration("🌸 पेमेंट सफल! VictoryPath की ओर से शुभकामनाएँ 🎉");
+        } else {
+          alert("Payment Successful! Content unlocked.");
+        }
+      }
+    };
+
+    const rzp = new Razorpay(options);
+    rzp.open();
+  };
+
+  // Admin panel khulte hi box check karega
+  setInterval(injectRzpAdminBox, 1200);
+})();
+</script>
+<!-- === VICTORYPATH ADMIN RAZORPAY API KEY + IN-APP AUTO-UNLOCK (END) === -->
 
 </body>
 </html>

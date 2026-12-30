@@ -4194,6 +4194,30 @@ renderAll();
 })();
 </script>
 <!-- === END FINAL FIX === -->
+<!-- === FIX HEADER & SEARCH BAR (SIRF NEECHE KA SCROLL HOGA) === -->
+<style>
+  html, body {
+    height: 100%;
+    overflow: hidden !important;
+  }
+  .hero {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .search-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 55;
+    margin: -16px 16px 10px !important;
+  }
+  #homeView, #categoryView, #paidView, #accountView, #testView, #swipeView {
+    height: calc(100vh - 215px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 90px !important;
+  }
+</style>
 
 </body>
 </html>

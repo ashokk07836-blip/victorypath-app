@@ -4195,38 +4195,60 @@ renderAll();
 </script>
 <!-- === END FINAL FIX === -->
 
-<!-- === SOFT ELASTIC + STICKY HEADER & SEARCH BAR (BUTTER FEEL) === -->
-<style>
-  html, body {
-    height: auto !important;
-    min-height: 100dvh;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch;
-    scroll-behavior: smooth;
-    overscroll-behavior-y: auto !important; /* Elastic bounce wapas aayega */
+<!-- === STRONG USER SYNC + INSTANT REGISTRATION GUARD === -->
+<script>
+(function () {
+  function forceShowRegistration() {
+    localStorage.removeItem("vp_user");
+    localStorage.removeItem("userProfile");
+    if (typeof userProfile !== "undefined") userProfile = null;
+
+    // Home/Main views ko turant hide karke registration/login modal kholo
+    const regModal =
+      document.getElementById("regModal") ||
+      document.getElementById("loginModal") ||
+      document.getElementById("authModal") ||
+      document.getElementById("profileModal");
+
+    if (regModal) {
+      regModal.classList.add("open");
+      regModal.style.display = "flex";
+    }
   }
-  .hero {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    will-change: transform;
+
+  function checkUserValid() {
+    // 1. Local check: agar user profile hi nahi hai to turant registration
+    let localUser = null;
+    try {
+      localUser =
+        (typeof userProfile !== "undefined" && userProfile) ||
+        JSON.parse(localStorage.getItem("vp_user") || "null");
+    } catch (e) {}
+
+    if (!localUser || (!localUser.phone && !localUser.id && !localUser.mobile)) {
+      forceShowRegistration();
+      return;
+    }
+
+    // 2. Live Cloud check: agar Admin ne user ko remove kar diya hai to turant logout
+    const uid = String(localUser.phone || localUser.mobile || localUser.id || "").trim();
+    if (window.vpCloud && typeof window.vpCloud.getUser === "function" && uid) {
+      Promise.resolve(window.vpCloud.getUser(uid)).then((cloudUser) => {
+        if (!cloudUser) {
+          forceShowRegistration();
+        }
+      }).catch(() => {});
+    }
   }
-  .search-wrap {
-    position: sticky;
-    top: 10px;
-    z-index: 55;
-    margin: -16px 16px 10px !important;
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-    will-change: transform;
-  }
-  #homeView, #categoryView, #paidView, #accountView, #testView, #swipeView {
-    height: auto !important;
-    overflow: visible !important;
-    padding-bottom: 105px !important;
-    will-change: scroll-position;
-  }
-</style>
+
+  // App khulte hi turant check (0 delay) + har 5 second mein live check
+  document.addEventListener("DOMContentLoaded", checkUserValid);
+  checkUserValid();
+  setInterval(checkUserValid, 5000);
+})();
+</script>
+<!-- === END STRONG USER GUARD === -->
+
 
 
 </body>

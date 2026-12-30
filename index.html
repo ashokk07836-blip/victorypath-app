@@ -4194,39 +4194,7 @@ renderAll();
 })();
 </script>
 <!-- === END FINAL FIX === -->
-<!-- === BUTTER SMOOTH SCROLL + FIXED HEADER & SEARCH BAR === -->
-<style>
-  html, body {
-    height: 100dvh;
-    overflow: hidden !important;
-    display: flex;
-    flex-direction: column;
-    overscroll-behavior: none;
-  }
-  .hero {
-    flex-shrink: 0;
-    position: relative;
-    z-index: 50;
-  }
-  .search-wrap {
-    flex-shrink: 0;
-    position: relative;
-    z-index: 55;
-    margin: -16px 16px 10px !important;
-  }
-  #homeView, #categoryView, #paidView, #accountView, #testView, #swipeView {
-    flex: 1;
-    height: auto !important;
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-    scroll-behavior: smooth;
-    overscroll-behavior-y: contain;
-    will-change: scroll-position;
-    transform: translateZ(0);
-    padding-bottom: 95px !important;
-  }
-</style>
+
 
 
 </body>

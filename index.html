@@ -2199,10 +2199,10 @@ renderAll();
         openAccountView();
         return;
       }
-      const exam = db.exams.find(e => e.id === pendingUnlockFolderId);
+            const exam = db.exams.find(e => e.id === pendingUnlockFolderId);
       const amount = Number(exam?.packPrice) || 49;
-      const title = encodeURIComponent((exam?.name || "Folder") + " Pack");
-      vpPayWithRazorpay(item.id, item.title, item.price);
+      const title = (exam?.name || "Folder") + " Pack";
+      vpPayWithRazorpay("FOLDER_" + (exam?.id || pendingUnlockFolderId), title, amount);
 
 
       return;
@@ -2988,11 +2988,12 @@ renderAll();
         }
       });
     }
-  }, 400);
-})();
-    
-  <script>
-/* VictoryPath Clean Hang & Upload Fix (No JSON.parse Loop) */
+      }, 400);
+  })();
+</script>
+<script>
+  /* VictoryPath Clean Hang & Upload Fix (No JSON.parse Loop) */
+
 (function () {
   if (window.__VP_CLEAN_UPLOAD_FIX__) return;
   window.__VP_CLEAN_UPLOAD_FIX__ = true;
@@ -3973,9 +3974,17 @@ renderAll();
       if (typeof db !== "undefined") {
         db.razorpayKey = k;
         localStorage.setItem("vp_pro_db", JSON.stringify(db));
-        if (window.vpCloud && typeof window.vpCloud.saveDb === "function") {
-          window.vpCloud.saveDb(db);
+                if (window.vpCloud && typeof window.vpCloud.save === "function") {
+          window.vpCloud.save({
+            settings: db.settings,
+            exams: db.exams,
+            subjects: db.subjects || [],
+            items: db.items,
+            lastNotice: db.lastNotice || "VictoryPath Updated!",
+            lastUpdatedAt: Date.now()
+          });
         }
+
       }
       status.style.color = "#15803d";
       status.innerText = k ? "✔ Key ID Save ho gayi! Ab direct app ke andar payment hogi." : "Key ID hata di gayi.";

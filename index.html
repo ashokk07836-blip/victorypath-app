@@ -4057,6 +4057,143 @@ renderAll();
 })();
 </script>
 <!-- === VICTORYPATH ADMIN RAZORPAY API KEY + IN-APP AUTO-UNLOCK (END) === -->
+<!-- === VICTORYPATH FINAL FIX: RAZORPAY KEY BOX + CELEBRATION === -->
+<script>
+(function () {
+  // 1. Sahi Razorpay Key ID nikalna (Settings, DB aur LocalStorage teeno check karega)
+  function getFixedRzpKey() {
+    if (typeof db !== "undefined" && db.settings && db.settings.razorpayKey) return db.settings.razorpayKey;
+    if (typeof db !== "undefined" && db.razorpayKey) return db.razorpayKey;
+    return localStorage.getItem("vp_razorpay_key") || "";
+  }
+
+  // 2. Admin Panel (#adminPanelModal) ke andar Razorpay Key Box inject karna
+  function injectFixedRzpBox() {
+    const existingBox = document.getElementById("vp-rzp-admin-box");
+    const adminBody =
+      document.querySelector("#adminPanelModal .modal-box") ||
+      document.getElementById("admTab_brand");
+
+    if (!adminBody || existingBox) return;
+
+    const box = document.createElement("div");
+    box.id = "vp-rzp-admin-box";
+    box.style.cssText = "margin:10px 0 12px;padding:12px;background:#eff6ff;border:1.5px solid #1d4ed8;border-radius:12px;font-family:system-ui,-apple-system,sans-serif;";
+    box.innerHTML = `
+      <label style="display:block;font-size:12px;font-weight:800;color:#0f2c7a;margin-bottom:6px;">⚡ Razorpay API Key ID (Admin Control)</label>
+      <div style="display:flex;gap:6px;">
+        <input type="text" id="vpRzpKeyInput" placeholder="rzp_live_... ya rzp_test_..." value="${getFixedRzpKey()}" style="flex:1;padding:9px 10px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12.5px;outline:none;">
+        <button type="button" id="vpRzpSaveBtn" style="background:#0f2c7a;color:#fde047;border:none;border-radius:9px;padding:0 14px;font-size:12px;font-weight:800;cursor:pointer;">Save</button>
+      </div>
+      <div id="vpRzpStatus" style="font-size:11px;font-weight:700;color:#15803d;margin-top:5px;">
+        ${getFixedRzpKey() ? "✔ Key ID Saved hai" : "Note: Sirf Key ID dalein (Secret Key nahi)"}
+      </div>
+    `;
+    adminBody.insertBefore(box, adminBody.children[1] || adminBody.firstChild);
+
+    document.getElementById("vpRzpSaveBtn").onclick = function () {
+      const k = document.getElementById("vpRzpKeyInput").value.trim();
+      const status = document.getElementById("vpRzpStatus");
+      if (k && !k.startsWith("rzp_")) {
+        status.style.color = "#dc2626";
+        status.innerText = "Sahi Razorpay Key ID dalein (rzp_ se shuru honi chahiye)";
+        return;
+      }
+      localStorage.setItem("vp_razorpay_key", k);
+      if (typeof db !== "undefined") {
+        db.razorpayKey = k;
+        if (!db.settings) db.settings = {};
+        db.settings.razorpayKey = k;
+        localStorage.setItem("vp_pro_db", JSON.stringify(db));
+
+        const setRzpInput = document.getElementById("setRzp");
+        if (setRzpInput) setRzpInput.value = k;
+
+        if (window.vpCloud && typeof window.vpCloud.save === "function") {
+          window.vpCloud.save({
+            settings: db.settings,
+            exams: db.exams,
+            subjects: db.subjects || [],
+            items: db.items,
+            lastNotice: db.lastNotice || "VictoryPath Updated!",
+            lastUpdatedAt: Date.now()
+          });
+        }
+      }
+      status.style.color = "#15803d";
+      status.innerText = k ? "✔ Key ID Save ho gayi! Ab direct app ke andar payment hogi." : "Key ID hata di gayi.";
+    };
+  }
+
+  // 3. In-App Razorpay Checkout override (Sahi Key read karega + Celebration)
+  window.vpPayWithRazorpay = function (itemId, itemTitle, priceRupees) {
+    const key = getFixedRzpKey();
+    if (!key) {
+      alert("Admin ne abhi Razorpay Key ID set nahi ki hai. Kripya Unlock Code se unlock karein.");
+      return;
+    }
+    if (typeof Razorpay === "undefined") {
+      alert("Internet connection check karein aur dobara try karein.");
+      return;
+    }
+    const amountPaise = Math.round(Number(priceRupees || 0) * 100);
+    if (amountPaise < 100) {
+      alert("Sahi price (kam se kam ₹1) hona chahiye.");
+      return;
+    }
+    const rzp = new Razorpay({
+      key: key,
+      amount: amountPaise,
+      currency: "INR",
+      name: "VictoryPath",
+      description: itemTitle || "Paid Study Material",
+      prefill: {
+        name: (typeof userProfile !== "undefined" && userProfile && userProfile.name) ? userProfile.name : "",
+        contact: (typeof userProfile !== "undefined" && userProfile && userProfile.phone) ? userProfile.phone : ""
+      },
+      theme: { color: "#0f2c7a" },
+      handler: function () {
+        if (typeof db !== "undefined") {
+          db.unlockedIds = Array.isArray(db.unlockedIds) ? db.unlockedIds : [];
+          if (itemId && !db.unlockedIds.includes(itemId)) {
+            db.unlockedIds.push(itemId);
+            localStorage.setItem("vp_pro_db", JSON.stringify(db));
+          }
+          if (typeof userProfile !== "undefined" && userProfile && window.vpCloud && window.vpCloud.saveUser) {
+            userProfile.unlockedIds = db.unlockedIds;
+            window.vpCloud.saveUser(userProfile);
+          }
+          if (typeof renderAll === "function") renderAll();
+        }
+        const unlockModal = document.getElementById("unlockModal");
+        if (unlockModal) unlockModal.classList.remove("open");
+        if (typeof vpPlayCelebration === "function") {
+          vpPlayCelebration("🌸 पेमेंट सफल! VictoryPath की ओर से शुभकामनाएँ 🎉");
+        }
+      }
+    });
+    rzp.open();
+  };
+
+  // 4. Manual Unlock Code par bhi phool (Celebration) khilwana
+  const origVerify = window.verifyManualCode;
+  if (typeof origVerify === "function") {
+    window.verifyManualCode = function () {
+      const beforeCount = (typeof db !== "undefined" && Array.isArray(db.unlockedIds)) ? db.unlockedIds.length : 0;
+      origVerify.apply(this, arguments);
+      setTimeout(() => {
+        const afterCount = (typeof db !== "undefined" && Array.isArray(db.unlockedIds)) ? db.unlockedIds.length : 0;
+        if (afterCount > beforeCount && typeof vpPlayCelebration === "function") {
+          vpPlayCelebration("🌸 अनलॉक सफल! VictoryPath की ओर से शुभकामनाएँ 🎉");
+        }
+      }, 200);
+    };
+  }
+
+  setInterval(injectFixedRzpBox, 1000);
+})();
+</script>
+<!-- === END FINAL FIX === -->
 
 </body>
 </html>

@@ -4195,6 +4195,38 @@ renderAll();
 </script>
 <!-- === END FINAL FIX === -->
 
+<!-- === SOFT ELASTIC + STICKY HEADER & SEARCH BAR (BUTTER FEEL) === -->
+<style>
+  html, body {
+    height: auto !important;
+    min-height: 100dvh;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    overscroll-behavior-y: auto !important; /* Elastic bounce wapas aayega */
+  }
+  .hero {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    will-change: transform;
+  }
+  .search-wrap {
+    position: sticky;
+    top: 10px;
+    z-index: 55;
+    margin: -16px 16px 10px !important;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    will-change: transform;
+  }
+  #homeView, #categoryView, #paidView, #accountView, #testView, #swipeView {
+    height: auto !important;
+    overflow: visible !important;
+    padding-bottom: 105px !important;
+    will-change: scroll-position;
+  }
+</style>
 
 
 </body>

@@ -3542,6 +3542,229 @@ renderAll();
 })();
 </script>
 <!-- === VICTORYPATH STRICT LOGIN + SLIM BANNER + PROFILE HIDER (END) === -->
+<!-- === VICTORYPATH BIG PHOTO SLIDER + PROFILE HIDER (START) === -->
+<style>
+  /* 1. Purana bada kala banner hide karega */
+  #vp-banner-wrap { display: none !important; }
+
+  /* 2. Aesthetic Big Scrollable Photo Banner (Search Bar ke neeche) */
+  #vp-pro-slim-banner {
+    margin: -2px 14px 14px 14px;
+    position: relative; z-index: 4;
+  }
+  .vp-psb-track {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .vp-psb-track::-webkit-scrollbar { display: none; }
+  .vp-psb-slide {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    height: 155px;
+    background: linear-gradient(135deg, #091d54 0%, #1e3a8a 65%, #1d4ed8 100%);
+    border: 1.5px solid rgba(250, 204, 21, 0.55);
+    box-shadow: 0 6px 16px rgba(15, 44, 122, 0.22);
+    cursor: pointer;
+  }
+  .vp-psb-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .vp-psb-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(9, 29, 84, 0.92) 0%, rgba(9, 29, 84, 0.35) 55%, rgba(0, 0, 0, 0.05) 100%);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .vp-psb-bottom {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .vp-psb-badge {
+    display: inline-block; background: #fde047; color: #091d54;
+    font-size: 9.5px; font-weight: 900; padding: 2px 8px; border-radius: 99px;
+    letter-spacing: 0.4px; margin-bottom: 5px; text-transform: uppercase;
+    width: fit-content;
+  }
+  .vp-psb-title {
+    font-size: 14.5px; font-weight: 800; color: #fff; line-height: 1.25;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+  }
+  .vp-psb-sub {
+    font-size: 11px; color: #e2e8f0; margin-top: 2px;
+  }
+  .vp-psb-dots {
+    display: flex; justify-content: center; gap: 5px; margin-top: 7px;
+  }
+  .vp-psb-dot {
+    width: 6px; height: 6px; border-radius: 99px; background: #cbd5e1;
+    transition: all 0.25s ease; cursor: pointer;
+  }
+  .vp-psb-dot.active { width: 18px; background: #0f2c7a; }
+</style>
+
+<script>
+(function () {
+  // === 1. WELCOME / PROFILE CARD KO 100% HIDE KARNA ===
+  function hideWelcomeProfileCard() {
+    const accTitle = document.getElementById("homeAccTitle");
+    if (accTitle) {
+      const section = accTitle.closest(".section");
+      if (section) section.style.display = "none";
+    }
+  }
+
+  function ensureAccountNavVisible() {
+    const navAcc = document.getElementById("navAcc");
+    if (navAcc) navAcc.style.display = "flex";
+  }
+
+  // === 2. BIG PHOTO SCROLLABLE BANNER (Bina Open Button Ke) ===
+  let psbIdx = 0;
+  let psbTimer = null;
+
+  function getBannerItems() {
+    if (typeof db === "undefined" || !Array.isArray(db.items)) return [];
+    return db.items.filter(i => i.cat === "banner");
+  }
+
+  function mountSlimBanner() {
+    const homeView = document.getElementById("homeView");
+    if (!homeView || document.getElementById("vp-pro-slim-banner")) return;
+    const wrap = document.createElement("div");
+    wrap.id = "vp-pro-slim-banner";
+    homeView.insertBefore(wrap, homeView.firstChild);
+  }
+
+  function isImageLink(u) {
+    if (!u) return false;
+    const s = String(u).trim().toLowerCase();
+    return s.startsWith("data:image") || /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/.test(s);
+  }
+
+  function renderSlimBanner() {
+    const wrap = document.getElementById("vp-pro-slim-banner");
+    if (!wrap) return;
+    const list = getBannerItems();
+    if (!list.length) {
+      wrap.innerHTML = "";
+      return;
+    }
+
+    const slidesHTML = list.map((b, i) => {
+      const imgUrl = b.img || b.image || (isImageLink(b.url) ? b.url : "");
+
+      return `
+        <div class="vp-psb-slide" onclick="vpOpenBannerByIndex(${i})">
+          ${imgUrl ? `<img src="${imgUrl}" alt="${b.title || 'Banner'}">` : ""}
+          <div class="vp-psb-overlay">
+            <div class="vp-psb-bottom">
+              <div style="flex:1;min-width:0;">
+                <span class="vp-psb-badge">${b.badge || "NOTICE"}</span>
+                <div class="vp-psb-title">${b.title || ""}</div>
+                ${b.sub ? `<div class="vp-psb-sub">${b.sub}</div>` : ""}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }).join("");
+
+    wrap.innerHTML = `
+      <div class="vp-psb-track" id="vpPsbTrack">${slidesHTML}</div>
+      ${list.length > 1 ? `
+        <div class="vp-psb-dots" id="vpPsbDots">
+          ${list.map((_, i) => `<span class="vp-psb-dot ${i === psbIdx ? 'active' : ''}" onclick="vpScrollToBanner(${i})"></span>`).join("")}
+        </div>` : ""}
+    `;
+
+    const track = document.getElementById("vpPsbTrack");
+    if (track) {
+      track.addEventListener("scroll", () => {
+        const w = track.clientWidth || 1;
+        const newIdx = Math.round(track.scrollLeft / w);
+        if (newIdx !== psbIdx) {
+          psbIdx = newIdx;
+          updateDots();
+        }
+      }, { passive: true });
+    }
+  }
+
+  function updateDots() {
+    document.querySelectorAll("#vpPsbDots .vp-psb-dot").forEach((d, k) => {
+      d.classList.toggle("active", k === psbIdx);
+    });
+  }
+
+  window.vpScrollToBanner = function (i) {
+    const track = document.getElementById("vpPsbTrack");
+    if (!track) return;
+    psbIdx = i;
+    track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" });
+    updateDots();
+    startPsbSlide();
+  };
+
+  window.vpOpenBannerByIndex = function (i) {
+    const list = getBannerItems();
+    const b = list[i];
+    if (!b || !b.url) return;
+    let u = String(b.url).trim();
+    if (!u || u.startsWith("data:image")) return;
+    if (!u.startsWith("http://") && !u.startsWith("https://")) u = "https://" + u;
+    window.open(u, "_blank");
+  };
+
+  function startPsbSlide() {
+    clearInterval(psbTimer);
+    const list = getBannerItems();
+    if (list.length > 1) {
+      psbTimer = setInterval(() => {
+        const track = document.getElementById("vpPsbTrack");
+        if (!track) return;
+        psbIdx = (psbIdx + 1) % list.length;
+        track.scrollTo({ left: psbIdx * track.clientWidth, behavior: "smooth" });
+        updateDots();
+      }, 4000);
+    }
+  }
+
+  const oldRenderAll = window.renderAll;
+  window.renderAll = function () {
+    if (typeof oldRenderAll === "function") oldRenderAll();
+    const oldArea = document.getElementById("customBannersArea");
+    if (oldArea) oldArea.innerHTML = "";
+    hideWelcomeProfileCard();
+    ensureAccountNavVisible();
+    mountSlimBanner();
+    renderSlimBanner();
+    startPsbSlide();
+  };
+
+  hideWelcomeProfileCard();
+  ensureAccountNavVisible();
+  mountSlimBanner();
+  renderSlimBanner();
+  startPsbSlide();
+  setTimeout(() => { hideWelcomeProfileCard(); ensureAccountNavVisible(); renderSlimBanner(); }, 800);
+})();
+</script>
+<!-- === VICTORYPATH BIG PHOTO SLIDER + PROFILE HIDER (END) === -->
 
 </body>
 </html>

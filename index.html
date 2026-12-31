@@ -4516,14 +4516,20 @@ renderAll();
           ]
         })
       });
-      const data = await res.json();
+            const data = await res.json();
       if (res.status === 429) {
         loadingMsg.innerText = "Abhi bahut zyada requests aa rahi hain, kripya 1 minute baad dobara try karein.";
+        return;
+      }
+      if (data.error) {
+        loadingMsg.innerText = "Google Error: " + data.error.message;
         return;
       }
       const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "⚠️ यह प्रश्न नियमों के अनुकूल नहीं है या अभी उत्तर उपलब्ध नहीं है। कृपया पढ़ाई से जुड़ा प्रश्न पूछें।";
       loadingMsg.innerText = reply;
     } catch (e) {
+
+    
       loadingMsg.innerText = "Network error! Internet check karke dobara try karein.";
     }
   };

@@ -4681,6 +4681,60 @@ setInterval(function () {
 </script>
 <!-- === END AUTO-LOGOUT === -->
 
+<!-- === VICTORYPATH ONLY USER FIREBASE REAL-TIME SYNC (PASTE BEFORE </body>) === -->
+<script>
+(function () {
+  function syncOnlyUsers() {
+    if (!window.vpCloud || window.vpCloud.__vpOnlyUserSyncDone) return false;
+    window.vpCloud.__vpOnlyUserSyncDone = true;
+
+    // 1. Agar student ke phone mein profile pehle se saved hai, to use Firebase Cloud mein pakka push karo
+    if (typeof userProfile !== "undefined" && userProfile && userProfile.phone && window.vpCloud.saveUser) {
+      window.vpCloud.saveUser(userProfile).catch(function () {});
+    } else {
+      try {
+        const saved = JSON.parse(localStorage.getItem("vp_user_profile") || "null");
+        if (saved && saved.phone && window.vpCloud.saveUser) {
+          window.vpCloud.saveUser(saved).catch(function () {});
+        }
+      } catch (e) {}
+    }
+
+    // 2. Real-time Firebase User Listener: naye user turant Admin mein dikhenge aur delete karne par turant logout
+    if (window.vpCloud.listenUsers) {
+      window.vpCloud.listenUsers(function (usersObj) {
+        // Admin Panel ke users list ko live update rakhna
+        if (typeof renderAdminUsers === "function") {
+          try { renderAdminUsers(usersObj || {}); } catch (e) {}
+        }
+
+        // Real-time Auto-Logout check (paid courses safe rahenge)
+        if (typeof userProfile !== "undefined" && userProfile && userProfile.phone) {
+          const cleanPhone = String(userProfile.phone).replace(/\D/g, "");
+          const existsInCloud = usersObj && usersObj[cleanPhone];
+
+          if (usersObj && Object.keys(usersObj).length > 0 && !existsInCloud) {
+            userProfile = null;
+            localStorage.removeItem("vp_user_profile");
+            localStorage.removeItem("vp_user_registered");
+            if (typeof renderAll === "function") renderAll();
+            if (typeof renderAccountView === "function") renderAccountView();
+            const gate = document.getElementById("vp-strict-auth");
+            if (gate) gate.style.display = "flex";
+          }
+        }
+      });
+    }
+
+    return true;
+  }
+
+  const vpUserTimer = setInterval(function () {
+    if (syncOnlyUsers()) clearInterval(vpUserTimer);
+  }, 400);
+})();
+</script>
+<!-- === END ONLY USER FIREBASE SYNC === -->
 
 </body>
 </html>

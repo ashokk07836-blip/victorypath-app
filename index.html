@@ -4568,7 +4568,74 @@ setInterval(function () {
   }
 }, 250);
      </script>
-  
+  <!-- === VICTORYPATH MASTER SYNC & MITSU FIX (PASTE RIGHT BEFORE </body>) === -->
+<script>
+(function () {
+  // 1. Firebase save() mein geminiKey hamesha jud kar jayegi
+  function patchCloudSync() {
+    if (!window.vpCloud || window.vpCloud.__vpKeyPatched) return false;
+    window.vpCloud.__vpKeyPatched = true;
+
+    const origSave = window.vpCloud.save;
+    window.vpCloud.save = async function (payload) {
+      const k =
+        (typeof db !== "undefined" && db.geminiKey) ||
+        localStorage.getItem("vp_gemini_key") ||
+        "";
+      const finalPayload = {
+        ...payload,
+        geminiKey: k,
+        updatedAt: Date.now()
+      };
+      return origSave.call(this, finalPayload);
+    };
+
+    // 2. Real-time Firebase listen() se sabke phone mein geminiKey apne-aap aayegi
+    window.vpCloud.listen(function (cloudData) {
+      if (cloudData && cloudData.geminiKey) {
+        if (typeof db !== "undefined") {
+          db.geminiKey = cloudData.geminiKey;
+          localStorage.setItem("vp_pro_db", JSON.stringify(db));
+        }
+        localStorage.setItem("vp_gemini_key", cloudData.geminiKey);
+        const statusEl = document.getElementById("vpAiStatus");
+        if (statusEl) statusEl.innerText = "✔ Gemini Key Cloud se Sync hai!";
+      }
+    });
+    return true;
+  }
+
+  // Firebase load hote hi patch lagao
+  const cloudTimer = setInterval(function () {
+    if (patchCloudSync()) clearInterval(cloudTimer);
+  }, 300);
+
+  // 3. Mitsu AI logo case fix (Mitsu-ai.png) + Strict Home-Only (Super Admin mein band)
+  setInterval(function () {
+    // Logo naam capital M mein automatic fix
+    document.querySelectorAll('#vp-mitsu-fab img, #vp-mitsu-modal .vp-mai-head-left img').forEach(function (img) {
+      if (img.getAttribute("src") === "mitsu-ai.png") {
+        img.setAttribute("src", "Mitsu-ai.png");
+      }
+    });
+
+    const fab = document.getElementById("vp-mitsu-fab");
+    if (!fab) return;
+
+    const homeView = document.getElementById("homeView");
+    const homeOpen = homeView && window.getComputedStyle(homeView).display !== "none";
+    const adminOpen =
+      document.getElementById("adminPanelModal")?.classList.contains("open") ||
+      document.getElementById("adminLoginModal")?.classList.contains("open");
+    const anyModalOpen = Array.from(document.querySelectorAll(".modal-bg.open")).length > 0;
+
+    // Sirf tabhi dikhega jab Home khula ho aur koi modal/Super Admin na khula ho
+    fab.style.display = (homeOpen && !adminOpen && !anyModalOpen) ? "flex" : "none";
+  }, 250);
+})();
+</script>
+<!-- === END MASTER FIX === -->
+
 
 </body>
 </html>

@@ -4535,7 +4535,22 @@ renderAll();
 })();
 </script>
 <!-- === END MITSU AI === -->
-     
+     <script>
+setInterval(function () {
+  const fab = document.getElementById("vp-mitsu-fab");
+  if (!fab) return;
+
+  // Check karega ki Super Admin panel/modal khula hai ya nahi
+  const adminOpen =
+    document.querySelector("#adminPanelModal, #superAdminModal, #vp-ai-admin-box")?.offsetParent !== null ||
+    document.body.innerText.includes("Super Admin");
+
+  if (adminOpen) {
+    fab.style.display = "none";
+  }
+}, 250);
+     </script>
+  
 
 </body>
 </html>

@@ -4612,12 +4612,21 @@ setInterval(function () {
 
   // 3. Mitsu AI logo case fix (Mitsu-ai.png) + Strict Home-Only (Super Admin mein band)
   setInterval(function () {
-    // Logo naam capital M mein automatic fix
+        // Logo naam automatic check (jo file GitHub par hogi wahi load hogi)
     document.querySelectorAll('#vp-mitsu-fab img, #vp-mitsu-modal .vp-mai-head-left img').forEach(function (img) {
-      if (img.getAttribute("src") === "mitsu-ai.png") {
-        img.setAttribute("src", "Mitsu-ai.png");
+      if (!img.dataset.vpFixed) {
+        img.dataset.vpFixed = "1";
+        img.onerror = function () {
+          if (this.getAttribute("src") === "Mitsu-ai.png") {
+            this.setAttribute("src", "mitsu-ai.png");
+          } else {
+            this.setAttribute("src", "Mitsu-ai.png");
+          }
+        };
+        img.setAttribute("src", "mitsu-ai.png");
       }
     });
+
 
     const fab = document.getElementById("vp-mitsu-fab");
     if (!fab) return;

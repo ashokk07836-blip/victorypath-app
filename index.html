@@ -4644,6 +4644,42 @@ setInterval(function () {
 })();
 </script>
 <!-- === END MASTER FIX === -->
+<!-- === VICTORYPATH SAFE REAL-TIME AUTO-LOGOUT ONLY (PASTE BEFORE </body>) === -->
+<script>
+(function () {
+  function attachAutoLogout() {
+    if (!window.vpCloud || !window.vpCloud.listenUsers || window.vpCloud.__vpLogoutPatched) {
+      return false;
+    }
+    window.vpCloud.__vpLogoutPatched = true;
+
+    window.vpCloud.listenUsers(function (usersObj) {
+      if (typeof userProfile !== "undefined" && userProfile && userProfile.phone) {
+        const cleanPhone = String(userProfile.phone).replace(/\D/g, "");
+        const existsInCloud = usersObj && usersObj[cleanPhone];
+
+        // > 0 check: slow net par kisi asli student ko galti se logout nahi karega
+        if (usersObj && Object.keys(usersObj).length > 0 && !existsInCloud) {
+          userProfile = null;
+          // Yahan se db.unlockedIds = [] hata diya gaya hai taaki paid courses safe rahein
+          localStorage.removeItem("vp_user_profile");
+          localStorage.removeItem("vp_user_registered");
+          if (typeof renderAll === "function") renderAll();
+          if (typeof renderAccountView === "function") renderAccountView();
+          const gate = document.getElementById("vp-strict-auth");
+          if (gate) gate.style.display = "flex";
+        }
+      }
+    });
+    return true;
+  }
+
+  const timer = setInterval(function () {
+    if (attachAutoLogout()) clearInterval(timer);
+  }, 300);
+})();
+</script>
+<!-- === END AUTO-LOGOUT === -->
 
 
 </body>

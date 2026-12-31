@@ -4351,10 +4351,16 @@ renderAll();
   let selectedImgBase64 = "";
   let selectedImgMime = "image/jpeg";
 
-  function getSavedAiKey() {
+      function getSavedAiKey() {
     if (typeof db !== "undefined" && db.geminiKey) return db.geminiKey;
+    try {
+      const savedDb = JSON.parse(localStorage.getItem("vp_pro_db") || "{}");
+      if (savedDb.geminiKey) return savedDb.geminiKey;
+    } catch (e) {}
     return localStorage.getItem("vp_gemini_key") || "";
   }
+
+
 
   // 1. Sirf Home Screen par hi Floating Logo dikhe
   function syncFabVisibility() {
@@ -4386,7 +4392,7 @@ renderAll();
     `;
     adminBody.insertBefore(box, adminBody.firstChild);
 
-    document.getElementById("vpAiSaveBtn").onclick = function () {
+        document.getElementById("vpAiSaveBtn").onclick = function () {
       const k = document.getElementById("vpAiKeyInput").value.trim();
       localStorage.setItem("vp_gemini_key", k);
       if (typeof db !== "undefined") {
@@ -4395,9 +4401,14 @@ renderAll();
         if (window.vpCloud && typeof window.vpCloud.save === "function") {
           window.vpCloud.save({ ...db, lastUpdatedAt: Date.now() });
         }
+        if (typeof saveDB === "function") saveDB();
+        if (typeof syncToCloud === "function") syncToCloud();
       }
-      document.getElementById("vpAiStatus").innerText = k ? "✔ Mitsu AI Key Save ho gayi!" : "Key hata di gayi.";
+      document.getElementById("vpAiStatus").innerText = k
+        ? "✔ Mitsu AI Key Save & Cloud Sync trigger ho gayi!"
+        : "Key hata di gayi.";
     };
+
   }
 
   // 3. Open / Close / Camera Permission
